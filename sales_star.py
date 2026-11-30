@@ -25,7 +25,7 @@ TPE = timezone(timedelta(hours=8))
 MONTH = "11月"
 MONTH_NO = "11"
 THRESHOLD = 5
-ENFORCE_THRESHOLD = False
+ENFORCE_THRESHOLD = True   # 11/30 起套用門檻：未達 5 台＋e:HEV P 不拿旗（歸二從缺）
 PRIZE = {"dept": 5000, "branch": 5000, "faren": 10000}
 DEPT_SHORT = {'永康一課': '永一', '永康二課': '永二', '永康三課': '永三', '歸仁一課': '歸一', '歸仁二課': '歸二'}
 MANUAL_FILENAME = "sales_star_manual.json"
