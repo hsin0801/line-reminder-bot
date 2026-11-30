@@ -554,8 +554,10 @@ def get_guiren_kpi(service):
                '週邊指標': _modified_date(service, KPI_FILE_ID)}
     try:
         _pn = _latest_prospect_file(service)[1] or ''
-        _pm = re.search(r'(\d{4})(\d{2})(\d{2})~(\d{2})(\d{2})', _pn)
-        sources['有望客'] = f"{_pm.group(1)}-{_pm.group(4)}-{_pm.group(5)}" if _pm else None
+        # 檔名「…20260101~1030」或「…0101~1130」都吃：取 ~ 後面的 MMDD 當資料截止日
+        _pm = re.search(r'(?:(\d{4}))?\d{4}~(\d{2})(\d{2})', _pn)
+        _y = _pm.group(1) if _pm and _pm.group(1) else str(datetime.now(TZ).year)
+        sources['有望客'] = f"{_y}-{_pm.group(2)}-{_pm.group(3)}" if _pm else None
     except Exception:
         sources['有望客'] = None
 
