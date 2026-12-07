@@ -105,14 +105,14 @@ _crv_fill = {}
 def _fill_crv(data, path, branch):
     """快取裡還沒有（或舊版）保送出國資料時補算一次並存回；失敗 5 分鐘內不重試。"""
     import time
+    import crv_trip
     cur = data.get("crv_trip")
-    if cur and not cur.get("error") and cur.get("branch") == branch and cur.get("algo") == 3:
+    if cur and not cur.get("error") and cur.get("branch") == branch and cur.get("algo") == crv_trip.ALGO:
         return data
     if time.time() - _crv_fill.get(branch, 0) < 300:
         return data
     _crv_fill[branch] = time.time()
     try:
-        import crv_trip
         data["crv_trip"] = crv_trip.build(branch)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
