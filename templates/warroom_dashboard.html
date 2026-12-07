@@ -110,8 +110,8 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .trip{border:1px solid rgba(59,130,246,.45);background:linear-gradient(135deg,rgba(59,130,246,.10),var(--surface) 45%)}
 .trip-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 .trip{padding-top:0}
-.trip-hero{position:relative;margin:0 -20px 14px;height:300px;overflow:hidden;border-radius:12px 12px 0 0;background:#0b1220}
-.trip-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 2%;display:block}
+.trip-hero{position:relative;margin:0 -20px 14px;height:440px;overflow:hidden;border-radius:12px 12px 0 0;background:#0b1220}
+.trip-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
 .trip-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,17,23,0) 45%,rgba(13,17,23,.55) 75%,var(--surface) 100%)}
 .trip-hero .ov{position:absolute;left:20px;right:20px;bottom:12px;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .trip-hero.noimg{height:auto;background:none}.trip-hero.noimg::after{display:none}.trip-hero.noimg .ov{position:static;padding:16px 20px 0}
@@ -143,7 +143,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
 /* 手機：觸發任務壓成一人一行，一個畫面看完全部 */
 @media(max-width:640px){
 .trip-hero{height:auto;margin:0 -12px 8px;background:none}
-.trip-hero img{height:auto;aspect-ratio:2162/1266;object-fit:cover}
+.trip-hero img{height:auto;aspect-ratio:1800/1004;object-fit:cover}
 .trip-hero::after{display:none}
 .trip-hero .ov{position:static;padding:8px 12px 0;gap:6px;align-items:center}
 .trip-hero .ov .promo-title{font-size:1rem}
@@ -291,7 +291,6 @@ tr:hover td{background:rgba(255,255,255,.025)}
   <button class="tabbtn active" data-tab="faren">⚡ 法人</button>
   <button class="tabbtn" data-tab="yongkang">永康</button>
   <button class="tabbtn" data-tab="gueiren">歸仁</button>
-  <button class="tabbtn" data-tab="star">🏁 11月銷售達人</button>
   <button class="tabbtn" data-tab="terr">🗺 巧克力轄區銷售圖</button>
   <button class="tabbtn" data-tab="kpi">📊 週邊指標</button>
 </div>
@@ -299,7 +298,6 @@ tr:hover td{background:rgba(255,255,255,.025)}
 <div id="tab-faren"  class="tabpanel active"><div class="loading">載入法人資料中…</div></div>
 <div id="tab-yongkang" class="tabpanel"><div class="loading">載入永康資料中…</div></div>
 <div id="tab-gueiren" class="tabpanel"><div class="loading">載入歸仁資料中…</div></div>
-<div id="tab-star" class="tabpanel"><div class="loading">載入排行榜中…</div></div>
 <div id="tab-terr" class="tabpanel"><iframe id="terrFrame" title="巧克力轄區銷售圖" style="width:100%;height:calc(100vh - 150px);min-height:640px;border:1px solid var(--border);border-radius:14px;background:#fff" loading="lazy"></iframe></div>
 <div id="tab-kpi" class="tabpanel"><div class="loading">載入週邊指標中…</div></div>
 
@@ -1685,7 +1683,7 @@ async function fetchAll(retried=0){
       gr.item1_dept_totals, gr.yoy_last_year_dept_totals, gr.month_progress_dept_totals);
     window._FR=fr; renderFaren(fr, yk, gr); renderBadges(); renderHealth(); renderRace();
     renderCrvTrip(gr.crv_trip); renderCrvTrip(yk.crv_trip);
-    loadStar();
+    // 11月銷售達人分頁已下架（12/07）；後端 /warroom/sales-star.json 與 LINE 指令保留
     renderPromo(gr.promo);
     loadGuirenKpi();
     renderKpiTab(yk, gr);
@@ -1878,7 +1876,7 @@ function renderRace(){
 
 // ══════════════════════ 觸發任務：建道學長升主任倒數（歸仁分頁最下面）══════════════════════
 // ══════════════════════ 觸發任務：CR-V e:HEV 保送出國 ══════════════════════
-// 9–10 月領牌＋11–12 月訂單（日報表）＋ LINE 修正（永久）＋ LINE 即時回報（晚於最新日報表才算）
+// 9–11 月領牌＋12 月訂單（日報表）＋ LINE 修正（永久）＋ LINE 即時回報（晚於最新日報表才算）
 function renderCrvTrip(t){
   if(!t||!t.people) return;
   const br=t.branch||'gueiren', cid='trip-card-'+br;
@@ -1915,13 +1913,13 @@ function renderCrvTrip(t){
       <div class="trip-left">${left?`<div class="n">${left}</div><div class="s">還差（台）｜已 ${r.cur}/${G}</div>`:`<div class="n done">達標 ✈️</div><div class="s">已 ${r.cur} 台</div>`}</div></div>`;}).join('');
   const ex=br==='yongkang'?'岱宏':'定緯';
   const card=`<div class="card mb24 trip" id="${cid}">
-    <div class="trip-hero"><img src="/img/trip_banner.jpg" alt="冬季旅遊競賽" onerror="this.parentElement.classList.add('noimg');this.remove()">
+    <div class="trip-hero"><img src="/img/trip_banner_kyushu.jpg" alt="九州五日遊" onerror="this.parentElement.classList.add('noimg');this.remove()">
       <div class="ov"><div><div class="promo-tag" style="background:#3b82f6;color:#fff">⚡ 觸發任務</div><div class="promo-title">✈️ ${t.title}${br==='yongkang'?'｜永康':''}</div></div>
       <div class="trip-stats"><div><div class="v">${all}</div><div class="l">全所累計</div></div>
         <div><div class="v" style="color:#34d399">${done}<span style="font-size:1rem;color:var(--sub)"> / ${rows.length}</span></div><div class="l">已達標</div></div>
         <div><div class="v" style="color:#fbbf24">${daysLeft}</div><div class="l">剩餘天數</div></div></div></div></div>
-    <div class="section-sub" style="margin:0">9/1 – 12/31 CR-V e:HEV（S＋Prestige）滿 <b style="color:#fff">${G} 台</b> 即保送出國 ｜ 9–10 月算領牌、11–12 月算訂單</div>
-    <div class="trip-leg">${M.map((m,k)=>`<span><i style="background:${MC[k]}"></i>${m}月${k<2?'領牌':'訂單'}</span>`).join('')}<span><i style="background:#64748b"></i>LINE 修正</span><span><i style="border:1px dashed #93c5fd"></i>LINE 即時回報（待日報表確認）</span><span><i style="background:#fff;width:2px"></i>今日理想進度（${pace.toFixed(1)} 台）</span></div>
+    <div class="section-sub" style="margin:0">9/1 – 12/31 CR-V e:HEV（S＋Prestige）滿 <b style="color:#fff">${G} 台</b> 即保送出國 ｜ 9–11 月算領牌、12 月算訂單</div>
+    <div class="trip-leg">${M.map((m,k)=>`<span><i style="background:${MC[k]}"></i>${m}月${k<3?'領牌':'訂單'}</span>`).join('')}<span><i style="background:#64748b"></i>LINE 修正</span><span><i style="border:1px dashed #93c5fd"></i>LINE 即時回報（待日報表確認）</span><span><i style="background:#fff;width:2px"></i>今日理想進度（${pace.toFixed(1)} 台）</span></div>
     ${html}
     <div class="trip-foot"><span>資料：${t.report_name?t.report_name.replace(/\.xlsx?$/,''):'歸仁日報表'}${pendAll?`＋LINE 即時回報 ${pendAll>0?'+':''}${pendAll}`:''}</span><span>LINE 小幫手：「${ex} CRV+1」「${ex} CRV修正-1」「CRV進度」</span></div>
   </div>`;
