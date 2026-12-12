@@ -256,6 +256,11 @@ def webhook():
             import sales_star
             reply_message(reply_token, [{"type": "text", "text": sales_star.handle(text)}])
 
+        elif user_id == alarms.ALARM_OWNER_ID and __import__("crv_es_stock").match(text):
+            # 觸發任務：CR-V e:HEV S 庫存車競賽（建道 CRV ES庫存+1 / 建道 CRV ES庫存修正-1 / ES庫存）
+            import crv_es_stock
+            reply_message(reply_token, [{"type": "text", "text": crv_es_stock.handle(text)}])
+
         elif user_id == alarms.ALARM_OWNER_ID and __import__("crv_trip").match(text):
             # 觸發任務：CR-V e:HEV 保送出國（定緯 CRV+1 / 定緯 CRV修正-1 / CRV進度）
             import crv_trip
