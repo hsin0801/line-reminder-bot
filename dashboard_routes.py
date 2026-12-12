@@ -393,6 +393,16 @@ def crv_trip_manual():
         return jsonify({"entries": [], "error": str(e)})
 
 
+@warroom_bp.route("/crv-es.json")
+def crv_es_json():
+    """觸發任務：CR-V e:HEV S 庫存車競賽（五課取前兩名）。"""
+    try:
+        import crv_es_stock
+        return jsonify(crv_es_stock.build())
+    except Exception as e:
+        return jsonify({"depts": [], "error": str(e)})
+
+
 @warroom_bp.route("/sales-star.json")
 def sales_star_json():
     """11 月銷售達人排行榜：兩據點排名＋旗子（含 LINE 現訂交修正）。"""
