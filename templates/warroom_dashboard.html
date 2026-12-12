@@ -2065,20 +2065,20 @@ function renderEs(d){
     const ppl=x.people.filter(p=>p.total||p.reg||p.unreg||p.fix||p.pending).map(p=>{
       const av=(typeof GUEIREN_AVATARS!=='undefined'&&GUEIREN_AVATARS[p.name])?`<img src="${GUEIREN_AVATARS[p.name]}" onerror="this.style.display='none'">`:`<span class="dot" style="background:${c};opacity:.35"></span>`;
       const ln=p.fix+p.pending;
-      const cars=p.cars.map(k=>`${k.color}${k.status==='已領牌'?'✅':'⏳'}`).join(' ');
+      const cars=p.cars.map(k=>`${k.color}${k.status==='已領牌'?'✅':'⏳'}`).concat((p.line_colors||[]).map(x=>`${x}📱`)).join(' ');
       return `<div class="es-p">${av}<span class="n">${p.name}</span><b>${p.total}</b><span class="c">已領 ${p.reg}・未領 ${p.unreg}${ln?`・LINE ${ln>0?'+':''}${ln}`:''}　${cars}</span></div>`;}).join('')||'<div class="es-p"><span class="c">尚未開張</span></div>';
     return `<div class="es-row ${win?'es-win':''}" data-d="${x.dept}"><div class="es-rank">${medal}</div><div class="es-dept" style="color:${c}">${x.dept}</div><div class="es-bar">${bar}</div><div class="es-num">${x.total}</div></div><div class="es-ppl ${_esOpen[x.dept]?'open':''}" id="esp-${x.dept}">${ppl}</div>`;}).join('');
   el.innerHTML=`<div class="card mb24 es-hero">
     <div class="promo-tag" style="background:#10b981;color:#fff;display:inline-block">⚡ 觸發任務</div>
     <h2>🚙 CR-V e:HEV S 庫存車銷售競賽</h2>
     <div class="es-sub">巧克力五個課比賽，<b style="color:#fff">取前兩名</b> ｜ 到車日 12/1 前的 CR-V e:HEV S 庫存車、12/1 起訂車才算｜已領牌＋未領牌合計｜退訂自動扣除</div>
-    <div class="es-kpis"><div><div class="v">${tot}</div><div class="l">全課合計</div></div><div><div class="v" style="color:#10b981">${reg}</div><div class="l">已領牌</div></div><div><div class="v" style="color:#93c5fd">${unreg}</div><div class="l">未領牌</div></div><div><div class="v" style="color:#fbbf24">${left}</div><div class="l">剩餘天數（至 ${+d.end.slice(5,7)}/${+d.end.slice(8,10)}）</div></div></div>
+    <div class="es-kpis"><div><div class="v">${tot}</div><div class="l">全課合計</div></div><div><div class="v" style="color:#10b981">${reg}</div><div class="l">已領牌</div></div><div><div class="v" style="color:#93c5fd">${unreg}</div><div class="l">未領牌</div></div><div><div class="v" style="color:#fbbf24">${left}</div><div class="l">剩餘天數（至 ${+d.end.slice(5,7)}/${+d.end.slice(8,10)}）</div></div>${d.stock_known?`<div><div class="v" style="color:#f97316">${d.stock_total}</div><div class="l">12/1 前庫存還剩（${Object.entries(d.stock||{}).map(([c,n])=>`${c} ${n}`).join('・')||'無'}）</div></div>`:''}</div>
   </div>
   <div class="card mb24">
     <div class="section-title">五課排名 <span class="es-sub" style="font-weight:400">（新車動態管制表 ${md}｜點課名看個人）</span></div>
-    <div class="es-leg"><span><i style="background:#10b981"></i>已領牌</span><span><i style="background:#10b981;opacity:.45"></i>未領牌</span><span><i style="background:repeating-linear-gradient(45deg,rgba(147,197,253,.7) 0 3px,transparent 3px 6px);border:1px dashed #93c5fd"></i>LINE 回報／修正</span><span>✅ 已領　⏳ 未領</span></div>
+    <div class="es-leg"><span><i style="background:#10b981"></i>已領牌</span><span><i style="background:#10b981;opacity:.45"></i>未領牌</span><span><i style="background:repeating-linear-gradient(45deg,rgba(147,197,253,.7) 0 3px,transparent 3px 6px);border:1px dashed #93c5fd"></i>LINE 回報／修正</span><span>✅ 已領　⏳ 未領　📱 LINE 回報</span></div>
     ${rows}
-    <div class="es-sub" style="margin-top:10px">每天 17:30 依當天管制表更新（沒到就 18:00 再更新一次）。同分時已領牌多的排前面，再同分並列。</div>
+    <div class="es-sub" style="margin-top:10px">每天 17:30 依當天管制表更新（沒到就 18:00 再更新一次）。同分時已領牌多的排前面，再同分並列。庫存剩餘＝管制表上 12/1 前到車、還沒掛業代的 CR-V e:HEV S，再扣掉 LINE 帶車色的即時回報。</div>
   </div>`;
   el.querySelectorAll('.es-row').forEach(r=>r.onclick=()=>{const k=r.dataset.d;_esOpen[k]=!_esOpen[k];document.getElementById('esp-'+k).classList.toggle('open');});
 }
