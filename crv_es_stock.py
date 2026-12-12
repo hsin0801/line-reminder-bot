@@ -1,0 +1,187 @@
+"""
+觸發任務「CR-V e:HEV S 庫存車銷售競賽」（巧克力五個課：歸一、歸二、永康一二三課，取前兩名）
+-----------------------------------------------------------------------------
+規則（宗鑫 2026-12-12 定）：
+  - CR-V e:HEV S、到車日在 12/1 之前的庫存車、訂車日 12/1 之後
+  - 分「已領牌」「未領牌」，排名看兩者合計；退訂（從管制表消失）自動扣掉
+  - 來源：新車動態管制表。管制表資料夾不分享給 Bot，改由 Claude 排程每天 17:30（沒更新就 18:00）
+    讀管制表，只把「業代×台數」彙總寫成 Drive 日報表資料夾的 crv_es_stock_YYYYMMDD.json（不含客戶姓名）
+  - LINE 小幫手（只有宗鑫能用）：
+      建道 CRV ES庫存+1 / -1        → 即時回報，下一份管制表進來後自動作廢（以管制表為準，不重複）
+      建道 CRV ES庫存修正+1 / -1    → 永久修正（管制表漏記、車型登錯…）
+      ES庫存                         → 查五課排名
+  LINE 紀錄：crv_es_stock_manual.json（必須先由宗鑫帳號建立，服務帳戶不能新建檔）
+"""
+import re
+import threading
+from datetime import datetime, timezone, timedelta
+
+TPE = timezone(timedelta(hours=8))
+
+CONFIG = {
+    "title": "CR-V e:HEV S 庫存車銷售競賽",
+    "start": "2026-12-01",
+    "end": "2026-12-31",
+    "hide_from": "2027-01-11",
+    "arrive_before": "2026-12-01",
+    "winners": 2,
+}
+DEPTS = ["歸仁一課", "歸仁二課", "永康一課", "永康二課", "永康三課"]
+DEPT_TEXT = {"歸一": "歸仁一課", "歸二": "歸仁二課", "一課": "永康一課", "二課": "永康二課", "三課": "永康三課"}
+EXTRA_PEOPLE = {"田炎樹": "歸仁一課"}
+FILE_PREFIX = "crv_es_stock_2"          # crv_es_stock_20261211.json
+MANUAL_FILENAME = "crv_es_stock_manual.json"
+
+
+def _people():
+    from crv_trip import BRANCHES
+    d = {}
+    for c in BRANCHES.values():
+        d.update(c["dept"])
+    d.update(EXTRA_PEOPLE)
+    return d
+
+
+PEOPLE = _people()
+ALIAS = {}
+for _p in PEOPLE:
+    ALIAS[_p] = _p
+    ALIAS[_p[1:]] = _p
+ALIAS["文智"] = "歐陽文智"
+
+
+def _now():
+    return datetime.now(TPE).replace(tzinfo=None).isoformat(timespec="seconds")
+
+
+def _dept(name, text):
+    return PEOPLE.get(name) or DEPT_TEXT.get((text or "").strip()) or ""
+
+
+# ───────────────────────── 管制表彙總（Drive） ─────────────────────────
+def load_snapshot():
+    """最新一份 crv_es_stock_YYYYMMDD.json → dict（含 file 名稱）"""
+    import json
+    from drive_reader import get_drive_service, download_file, DAILY_REPORT_FOLDER_ID
+    svc = get_drive_service()
+    q = f"'{DAILY_REPORT_FOLDER_ID}' in parents and name contains '{FILE_PREFIX}' and trashed = false"
+    files = svc.files().list(q=q, pageSize=50, fields="files(id,name,createdTime)").execute().get("files", [])
+    files = [f for f in files if re.match(r"crv_es_stock_\d{8}\.json$", f["name"])]
+    if not files:
+        return None
+    f = max(files, key=lambda x: (x["name"], x.get("createdTime", "")))
+    data = json.loads(download_file(f["id"]).decode("utf-8"))
+    data["file"] = f["name"]
+    return data
+
+
+_cache = {"entries": None}
+_lock = threading.Lock()
+
+
+def load(force=False):
+    if _cache["entries"] is None or force:
+        from drive_json_store import load_json_from_drive
+        from drive_reader import DAILY_REPORT_FOLDER_ID
+        data = load_json_from_drive(DAILY_REPORT_FOLDER_ID, MANUAL_FILENAME) or {}
+        _cache["entries"] = list(data.get("entries", []))
+    return list(_cache["entries"])
+
+
+def _add(name, delta, fix):
+    from drive_json_store import save_json_to_drive
+    from drive_reader import DAILY_REPORT_FOLDER_ID
+    with _lock:
+        entries = load(force=True)
+        entries.append({"ts": _now(), "name": name, "delta": delta, "fix": bool(fix)})
+        save_json_to_drive(DAILY_REPORT_FOLDER_ID, MANUAL_FILENAME, {"entries": entries})
+        _cache["entries"] = entries
+
+
+def build():
+    """前端用：五課排名＋每人已領/未領/LINE。"""
+    snap = load_snapshot() or {"made": None, "cars": []}
+    made = snap.get("made") or ""
+    people = {}
+
+    def P(n, dtext=""):
+        if n not in people:
+            people[n] = {"name": n, "dept": _dept(n, dtext), "reg": 0, "unreg": 0, "fix": 0, "pending": 0, "cars": []}
+        return people[n]
+
+    for c in snap.get("cars", []):
+        if not c.get("count"):
+            continue
+        p = P(c["rep"], c.get("dept"))
+        p["reg" if c["status"] == "已領牌" else "unreg"] += 1
+        p["cars"].append({k: c.get(k) for k in ("status", "color", "vin", "arrive", "order", "reg")})
+    for e in load():
+        n = e.get("name")
+        if not n:
+            continue
+        if e.get("fix"):
+            P(n)["fix"] += e["delta"]
+        elif e["ts"][:10] > made:          # 管制表日期之後才回報的，才算即時回報
+            P(n)["pending"] += e["delta"]
+    for p in people.values():
+        p["total"] = p["reg"] + p["unreg"] + p["fix"] + p["pending"]
+    depts = []
+    for d in DEPTS:
+        mem = sorted([p for p in people.values() if p["dept"] == d], key=lambda x: -x["total"])
+        depts.append({"dept": d, "total": sum(p["total"] for p in mem),
+                      "reg": sum(p["reg"] for p in mem), "unreg": sum(p["unreg"] for p in mem),
+                      "line": sum(p["fix"] + p["pending"] for p in mem), "people": mem})
+    depts.sort(key=lambda x: (-x["total"], -x["reg"]))
+    rank, prev = 0, None
+    for i, d in enumerate(depts, 1):
+        key = (d["total"], d["reg"])
+        if key != prev:
+            rank, prev = i, key
+        d["rank"] = rank
+    return {**CONFIG, "made": made, "file": snap.get("file"), "depts": depts,
+            "today": datetime.now(TPE).strftime("%Y-%m-%d")}
+
+
+# ───────────────────────── LINE 小幫手 ─────────────────────────
+_NAMES = "|".join(sorted(ALIAS, key=len, reverse=True))
+_PAT = re.compile(rf"^({_NAMES})CRVES庫存(修正)?([+＋\-－])(\d{{0,2}})台?$|^(CRV)?ES庫存(排名|進度)?$", re.I)
+
+
+def _norm_text(text):
+    return (text.replace(" ", "").replace("　", "").upper()
+            .replace("CR-V", "CRV").replace("E:HEVS", "ES").replace("EHEVS", "ES"))
+
+
+def match(text):
+    return bool(_PAT.match(_norm_text(text)))
+
+
+def handle(text):
+    m = _PAT.match(_norm_text(text))
+    lines = []
+    if m and m.group(1):
+        name = ALIAS[m.group(1)]
+        fix, sign, num = bool(m.group(2)), m.group(3), m.group(4)
+        n = int(num) if num else 1
+        if n == 0 or n > 5:
+            return "數字怪怪的，一次請回報 1～5 台，例如：建道 CRV ES庫存+1"
+        delta = n if sign in "+＋" else -n
+        try:
+            _add(name, delta, fix)
+        except Exception as e:
+            return f"記錄失敗，請稍後再試（{str(e)[:60]}）"
+        kind = "永久修正" if fix else "即時回報（下一份管制表進來後以管制表為準）"
+        lines.append(f"✅ 已記錄 {name} CR-V e:HEV S 庫存車 {delta:+d}｜{kind}")
+    try:
+        data = build()
+    except Exception as e:
+        lines.append(f"目前讀不到競賽資料（{str(e)[:60]}），紀錄已存好，晚點會反映。")
+        return "\n".join(lines)
+    md = data.get("made") or ""
+    lines.append(f"🚙 CR-V e:HEV S 庫存車競賽（管制表 {int(md[5:7])}/{int(md[8:10])}）" if md
+                 else "🚙 CR-V e:HEV S 庫存車競賽（尚無管制表資料）")
+    for d in data["depts"]:
+        medal = "🏆" if d["rank"] <= CONFIG["winners"] and d["total"] > 0 else f"{d['rank']}."
+        extra = f"｜LINE {d['line']:+d}" if d["line"] else ""
+        lines.append(f"{medal} {d['dept']} {d['total']} 台（已領 {d['reg']}／未領 {d['unreg']}{extra}）")
+    return "\n".join(lines)
