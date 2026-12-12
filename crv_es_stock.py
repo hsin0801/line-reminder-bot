@@ -7,8 +7,9 @@
   - 來源：新車動態管制表。管制表資料夾不分享給 Bot，改由 Claude 排程每天 17:30（沒更新就 18:00）
     讀管制表，只把「業代×台數」彙總寫成 Drive 日報表資料夾的 crv_es_stock_YYYYMMDD.json（不含客戶姓名）
   - LINE 小幫手（只有宗鑫能用）：
-      建道 CRV ES庫存+1 / -1        → 即時回報，下一份管制表進來後自動作廢（以管制表為準，不重複）
-      建道 CRV ES庫存修正+1 / -1    → 永久修正（管制表漏記、車型登錯…）
+      定緯 CRV ES 流星灰+1 / -1      → 即時回報（帶車色，會從剩餘庫存扣掉），下一份管制表進來後自動作廢（以管制表為準）
+      定緯 CRV ES庫存+1              → 同上，不帶車色（剩餘庫存不扣）
+      定緯 CRV ES修正+1 / -1         → 永久修正（管制表漏記、車型登錯…，不影響剩餘庫存）
       ES庫存                         → 查五課排名
   LINE 紀錄：crv_es_stock_manual.json（必須先由宗鑫帳號建立，服務帳戶不能新建檔）
 """
@@ -31,6 +32,10 @@ DEPT_TEXT = {"歸一": "歸仁一課", "歸二": "歸仁二課", "一課": "永�
 EXTRA_PEOPLE = {"田炎樹": "歸仁一課"}
 FILE_PREFIX = "crv_es_stock_2"          # crv_es_stock_20261211.json
 MANUAL_FILENAME = "crv_es_stock_manual.json"
+COLORS = {"白": "白", "白色": "白", "流星灰": "流星灰", "黑": "黑", "黑色": "黑", "紅": "紅", "紅色": "紅",
+          "風尚灰": "風尚灰"}
+# 舊紀錄補車色（宗鑫 12/12：定緯那筆是流星灰）
+COLOR_OVERRIDE = {"2026-12-12T17:00:25|林定緯": "流星灰"}
 
 
 def _people():
@@ -88,12 +93,15 @@ def load(force=False):
     return list(_cache["entries"])
 
 
-def _add(name, delta, fix):
+def _add(name, delta, fix, color=""):
     from drive_json_store import save_json_to_drive
     from drive_reader import DAILY_REPORT_FOLDER_ID
     with _lock:
         entries = load(force=True)
-        entries.append({"ts": _now(), "name": name, "delta": delta, "fix": bool(fix)})
+        e = {"ts": _now(), "name": name, "delta": delta, "fix": bool(fix)}
+        if color:
+            e["color"] = color
+        entries.append(e)
         save_json_to_drive(DAILY_REPORT_FOLDER_ID, MANUAL_FILENAME, {"entries": entries})
         _cache["entries"] = entries
 
@@ -115,14 +123,22 @@ def build():
         p = P(c["rep"], c.get("dept"))
         p["reg" if c["status"] == "已領牌" else "unreg"] += 1
         p["cars"].append({k: c.get(k) for k in ("status", "color", "vin", "arrive", "order", "reg")})
+    stock = {}
+    for k in snap.get("stock", []):
+        stock[k["color"]] = stock.get(k["color"], 0) + 1
+    stock_tab = dict(stock)
     for e in load():
         n = e.get("name")
         if not n:
             continue
+        color = e.get("color") or COLOR_OVERRIDE.get(f"{e['ts']}|{n}", "")
         if e.get("fix"):
             P(n)["fix"] += e["delta"]
         elif e["ts"][:10] > made:          # 管制表日期之後才回報的，才算即時回報
             P(n)["pending"] += e["delta"]
+            if color:
+                P(n)["line_colors"] = P(n).get("line_colors", []) + [f"{color}{e['delta']:+d}"]
+                stock[color] = stock.get(color, 0) - e["delta"]
     for p in people.values():
         p["total"] = p["reg"] + p["unreg"] + p["fix"] + p["pending"]
     depts = []
@@ -138,13 +154,16 @@ def build():
         if key != prev:
             rank, prev = i, key
         d["rank"] = rank
+    stock = {c: max(0, v) for c, v in stock.items() if v or stock_tab.get(c)}
     return {**CONFIG, "made": made, "file": snap.get("file"), "depts": depts,
+            "stock": stock, "stock_total": sum(stock.values()), "stock_known": "stock" in snap,
             "today": datetime.now(TPE).strftime("%Y-%m-%d")}
 
 
 # ───────────────────────── LINE 小幫手 ─────────────────────────
 _NAMES = "|".join(sorted(ALIAS, key=len, reverse=True))
-_PAT = re.compile(rf"^({_NAMES})CRVES庫存(修正)?([+＋\-－])(\d{{0,2}})台?$|^(CRV)?ES庫存(排名|進度)?$", re.I)
+_COLORS = "|".join(sorted(COLORS, key=len, reverse=True))
+_PAT = re.compile(rf"^({_NAMES})CRVES(?:庫存)?(修正)?({_COLORS})?(?:庫存)?([+＋\-－])(\d{{0,2}})台?$|^(CRV)?ES庫存(排名|進度)?$", re.I)
 
 
 def _norm_text(text):
@@ -161,17 +180,17 @@ def handle(text):
     lines = []
     if m and m.group(1):
         name = ALIAS[m.group(1)]
-        fix, sign, num = bool(m.group(2)), m.group(3), m.group(4)
+        fix, color, sign, num = bool(m.group(2)), COLORS.get(m.group(3) or "", ""), m.group(4), m.group(5)
         n = int(num) if num else 1
         if n == 0 or n > 5:
             return "數字怪怪的，一次請回報 1～5 台，例如：建道 CRV ES庫存+1"
         delta = n if sign in "+＋" else -n
         try:
-            _add(name, delta, fix)
+            _add(name, delta, fix, "" if fix else color)
         except Exception as e:
             return f"記錄失敗，請稍後再試（{str(e)[:60]}）"
         kind = "永久修正" if fix else "即時回報（下一份管制表進來後以管制表為準）"
-        lines.append(f"✅ 已記錄 {name} CR-V e:HEV S 庫存車 {delta:+d}｜{kind}")
+        lines.append(f"✅ 已記錄 {name} CR-V e:HEV S 庫存車 {color}{delta:+d}｜{kind}")
     try:
         data = build()
     except Exception as e:
@@ -184,4 +203,7 @@ def handle(text):
         medal = "🏆" if d["rank"] <= CONFIG["winners"] and d["total"] > 0 else f"{d['rank']}."
         extra = f"｜LINE {d['line']:+d}" if d["line"] else ""
         lines.append(f"{medal} {d['dept']} {d['total']} 台（已領 {d['reg']}／未領 {d['unreg']}{extra}）")
+    if data.get("stock_known"):
+        detail = "、".join(f"{c} {n}" for c, n in data["stock"].items() if n) or "無"
+        lines.append(f"📦 12/1 前庫存剩 {data['stock_total']} 台（{detail}）")
     return "\n".join(lines)
