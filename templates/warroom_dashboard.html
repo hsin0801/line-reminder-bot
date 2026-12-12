@@ -263,6 +263,29 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .s2-zl{position:absolute;right:calc(-1*var(--pr) + 8px);font-size:.66rem;font-weight:900;color:#fde68a;background:rgba(0,0,0,.45);border-radius:5px;padding:1px 6px;z-index:4;white-space:nowrap}
 .s2-zl.ok{color:#6ee7b7}
 .s2-li .okb{white-space:nowrap;font-size:.62rem;font-weight:900;color:#052e1c;background:#6ee7b7;border-radius:4px;padding:0 4px}
+/* ── 觸發任務：CR-V e:HEV S 庫存車競賽 ── */
+.es-hero{position:relative;overflow:hidden;border:1px solid rgba(16,185,129,.45);background:linear-gradient(135deg,rgba(16,185,129,.14),var(--surface) 55%)}
+.es-hero h2{font-size:22px;font-weight:900;margin:6px 0 4px}
+.es-sub{color:var(--sub);font-size:13px;line-height:1.6}
+.es-kpis{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+.es-kpis .v{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}.es-kpis .l{font-size:11px;color:var(--sub)}
+.es-row{display:grid;grid-template-columns:44px 96px 1fr 70px;gap:10px;align-items:center;padding:12px 6px;border-bottom:1px dashed var(--border);cursor:pointer}
+.es-row:hover{background:rgba(255,255,255,.03)}
+.es-rank{font-size:22px;font-weight:900;text-align:center}
+.es-dept{font-weight:800;font-size:15px}
+.es-bar{position:relative;height:26px;background:rgba(255,255,255,.05);border-radius:8px;overflow:hidden;display:flex}
+.es-bar i{display:block;height:100%}
+.es-bar .line{background:repeating-linear-gradient(45deg,rgba(147,197,253,.55) 0 5px,transparent 5px 10px);border:1px dashed #93c5fd;box-sizing:border-box}
+.es-num{font-size:24px;font-weight:900;text-align:right;font-variant-numeric:tabular-nums}
+.es-win{background:linear-gradient(90deg,rgba(234,179,8,.16),transparent 70%)}
+.es-ppl{display:none;padding:4px 6px 12px 150px}
+.es-ppl.open{display:block}
+.es-p{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;border-bottom:1px dotted rgba(255,255,255,.06)}
+.es-p img,.es-p .dot{width:22px;height:22px;border-radius:50%;object-fit:cover;object-position:top center;flex:none}
+.es-p .n{min-width:64px;font-weight:700}.es-p .c{color:var(--sub);font-size:12px}
+.es-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:10px 0 4px}
+.es-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+@media(max-width:640px){.es-row{grid-template-columns:32px 74px 1fr 44px;gap:6px}.es-dept{font-size:13px}.es-num{font-size:19px}.es-ppl{padding-left:12px}}
 </style>
 </head>
 <body>
@@ -291,6 +314,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
   <button class="tabbtn active" data-tab="faren">⚡ 法人</button>
   <button class="tabbtn" data-tab="yongkang">永康</button>
   <button class="tabbtn" data-tab="gueiren">歸仁</button>
+  <button class="tabbtn" data-tab="es">🚙 CR-V ES庫存車競賽</button>
   <button class="tabbtn" data-tab="terr">🗺 巧克力轄區銷售圖</button>
   <button class="tabbtn" data-tab="kpi">📊 週邊指標</button>
 </div>
@@ -298,6 +322,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
 <div id="tab-faren"  class="tabpanel active"><div class="loading">載入法人資料中…</div></div>
 <div id="tab-yongkang" class="tabpanel"><div class="loading">載入永康資料中…</div></div>
 <div id="tab-gueiren" class="tabpanel"><div class="loading">載入歸仁資料中…</div></div>
+<div id="tab-es" class="tabpanel"><div class="loading">載入競賽資料中…</div></div>
 <div id="tab-terr" class="tabpanel"><iframe id="terrFrame" title="巧克力轄區銷售圖" style="width:100%;height:calc(100vh - 150px);min-height:640px;border:1px solid var(--border);border-radius:14px;background:#fff" loading="lazy"></iframe></div>
 <div id="tab-kpi" class="tabpanel"><div class="loading">載入週邊指標中…</div></div>
 
@@ -1705,6 +1730,7 @@ document.querySelectorAll('.tabbtn').forEach(btn=>{
     document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='es'){loadEs();}
     if(btn.dataset.tab==='terr'){const f=document.getElementById('terrFrame'); if(!f.src) f.src='/img/territory_map.html';}
     if(btn.dataset.tab==='star'){const ts=document.getElementById('tab-star'); _s2Played?ts._final?.():ts._play?.();}
   });
@@ -2009,6 +2035,54 @@ function mobileTidy(){
 document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>setTimeout(mobileTidy,50)));
 
 fetchAll();
+
+// ══════════════════════ 觸發任務：CR-V e:HEV S 庫存車競賽（五課取前兩名） ══════════════════════
+let _esData=null,_esOpen={};
+async function loadEs(retry){
+  try{
+    const r=await fetch(BASE+'/warroom/crv-es.json',{cache:'no-store'});
+    const d=await r.json(); if(d.error&&!d.depts) throw new Error(d.error);
+    _esData=d; renderEs(d);
+  }catch(e){
+    const el=document.getElementById('tab-es');
+    if(!retry){setTimeout(()=>loadEs(true),8000);}
+    else if(el) el.innerHTML='<div class="card">讀不到競賽資料：'+String(e.message||e).slice(0,80)+'</div>';
+  }
+}
+function renderEs(d){
+  const el=document.getElementById('tab-es'); if(!el) return;
+  if(d.today>=d.hide_from){el.innerHTML='<div class="card">競賽已結束</div>';return;}
+  const md=d.made?`${+d.made.slice(5,7)}/${+d.made.slice(8,10)}`:'—';
+  const end=new Date(d.end+'T23:59:59+08:00'),left=Math.max(0,Math.ceil((end-new Date())/864e5));
+  const tot=d.depts.reduce((a,x)=>a+x.total,0),reg=d.depts.reduce((a,x)=>a+x.reg,0),unreg=d.depts.reduce((a,x)=>a+x.unreg,0);
+  const max=Math.max(4,...d.depts.map(x=>x.reg+x.unreg+Math.max(0,x.line)));
+  const W=d.winners||2;
+  const rows=d.depts.map(x=>{
+    const c=DEPT_COLOR[x.dept]||'#64748b',win=x.rank<=W&&x.total>0;
+    const medal=win?(x.rank===1?'🥇':'🥈'):x.rank;
+    const pos=Math.max(0,x.line);
+    const bar=`<i style="width:${x.reg/max*100}%;background:${c}"></i><i style="width:${x.unreg/max*100}%;background:${c};opacity:.45"></i>${pos?`<i class="line" style="width:${pos/max*100}%"></i>`:''}`;
+    const ppl=x.people.filter(p=>p.total||p.reg||p.unreg||p.fix||p.pending).map(p=>{
+      const av=(typeof GUEIREN_AVATARS!=='undefined'&&GUEIREN_AVATARS[p.name])?`<img src="${GUEIREN_AVATARS[p.name]}" onerror="this.style.display='none'">`:`<span class="dot" style="background:${c};opacity:.35"></span>`;
+      const ln=p.fix+p.pending;
+      const cars=p.cars.map(k=>`${k.color}${k.status==='已領牌'?'✅':'⏳'}`).join(' ');
+      return `<div class="es-p">${av}<span class="n">${p.name}</span><b>${p.total}</b><span class="c">已領 ${p.reg}・未領 ${p.unreg}${ln?`・LINE ${ln>0?'+':''}${ln}`:''}　${cars}</span></div>`;}).join('')||'<div class="es-p"><span class="c">尚未開張</span></div>';
+    return `<div class="es-row ${win?'es-win':''}" data-d="${x.dept}"><div class="es-rank">${medal}</div><div class="es-dept" style="color:${c}">${x.dept}</div><div class="es-bar">${bar}</div><div class="es-num">${x.total}</div></div><div class="es-ppl ${_esOpen[x.dept]?'open':''}" id="esp-${x.dept}">${ppl}</div>`;}).join('');
+  el.innerHTML=`<div class="card mb24 es-hero">
+    <div class="promo-tag" style="background:#10b981;color:#fff;display:inline-block">⚡ 觸發任務</div>
+    <h2>🚙 CR-V e:HEV S 庫存車銷售競賽</h2>
+    <div class="es-sub">巧克力五個課比賽，<b style="color:#fff">取前兩名</b> ｜ 到車日 12/1 前的 CR-V e:HEV S 庫存車、12/1 起訂車才算｜已領牌＋未領牌合計｜退訂自動扣除</div>
+    <div class="es-kpis"><div><div class="v">${tot}</div><div class="l">全課合計</div></div><div><div class="v" style="color:#10b981">${reg}</div><div class="l">已領牌</div></div><div><div class="v" style="color:#93c5fd">${unreg}</div><div class="l">未領牌</div></div><div><div class="v" style="color:#fbbf24">${left}</div><div class="l">剩餘天數（至 ${+d.end.slice(5,7)}/${+d.end.slice(8,10)}）</div></div></div>
+  </div>
+  <div class="card mb24">
+    <div class="section-title">五課排名 <span class="es-sub" style="font-weight:400">（新車動態管制表 ${md}｜點課名看個人）</span></div>
+    <div class="es-leg"><span><i style="background:#10b981"></i>已領牌</span><span><i style="background:#10b981;opacity:.45"></i>未領牌</span><span><i style="background:repeating-linear-gradient(45deg,rgba(147,197,253,.7) 0 3px,transparent 3px 6px);border:1px dashed #93c5fd"></i>LINE 回報／修正</span><span>✅ 已領　⏳ 未領</span></div>
+    ${rows}
+    <div class="es-sub" style="margin-top:10px">每天 17:30 依當天管制表更新（沒到就 18:00 再更新一次）。同分時已領牌多的排前面，再同分並列。</div>
+  </div>`;
+  el.querySelectorAll('.es-row').forEach(r=>r.onclick=()=>{const k=r.dataset.d;_esOpen[k]=!_esOpen[k];document.getElementById('esp-'+k).classList.toggle('open');});
+}
+loadEs();
 </script>
 </body>
 </html>
