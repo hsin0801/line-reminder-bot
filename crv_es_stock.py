@@ -7,7 +7,8 @@
   - 來源：新車動態管制表。管制表資料夾不分享給 Bot，改由 Claude 排程每天 17:30（沒更新就 18:00）
     讀管制表，只把「業代×台數」彙總寫成 Drive 日報表資料夾的 crv_es_stock_YYYYMMDD.json（不含客戶姓名）
   - LINE 小幫手（只有宗鑫能用）：
-      定緯 CRV ES 流星灰+1 / -1      → 即時回報（帶車色，會從剩餘庫存扣掉），下一份管制表進來後自動作廢（以管制表為準）
+      定緯 CRV ES 流星灰+1 / -1      → 卡車（帶車色，從剩餘庫存扣掉）；管制表登到他名下就由管制表接手，
+                                       該色 12/1 前庫存被別人卡完才作廢
       定緯 CRV ES庫存+1              → 同上，不帶車色（剩餘庫存不扣）
       定緯 CRV ES修正+1 / -1         → 永久修正（管制表漏記、車型登錯…，不影響剩餘庫存）
       ES庫存                         → 查五課排名
@@ -127,18 +128,36 @@ def build():
     for k in snap.get("stock", []):
         stock[k["color"]] = stock.get(k["color"], 0) + 1
     stock_tab = dict(stock)
-    for e in load():
+    # 帶車色的 LINE 回報＝「卡車」：管制表還沒登到業代名下前一直算（宗鑫 12/14）
+    #   - 管制表已出現此人、同色、訂車日不早於回報前 3 天的車 → 被管制表吸收，不重複算
+    #   - 管制表上該色 12/1 前庫存已經沒了（被別人卡走）→ 作廢
+    used = set()
+    from datetime import date as _date
+    for e in sorted(load(), key=lambda x: x.get("ts", "")):
         n = e.get("name")
         if not n:
             continue
         color = e.get("color") or COLOR_OVERRIDE.get(f"{e['ts']}|{n}", "")
         if e.get("fix"):
             P(n)["fix"] += e["delta"]
-        elif e["ts"][:10] > made:          # 管制表日期之後才回報的，才算即時回報
-            P(n)["pending"] += e["delta"]
-            if color:
-                P(n)["line_colors"] = P(n).get("line_colors", []) + [f"{color}{e['delta']:+d}"]
-                stock[color] = stock.get(color, 0) - e["delta"]
+            continue
+        fresh = e["ts"][:10] > made          # 管制表日期之後才回報的
+        if not fresh:
+            if not color or e["delta"] <= 0:
+                continue                      # 沒帶車色的即時回報：以管制表為準
+            since = (_date.fromisoformat(e["ts"][:10]) - timedelta(days=3)).isoformat()
+            hit = next((i for i, c in enumerate(snap.get("cars", []))
+                        if i not in used and c.get("count") and c["rep"] == n and c["color"] == color
+                        and (c.get("order") or "") >= since), None)
+            if hit is not None:
+                used.add(hit)
+                continue                      # 管制表已登到他名下
+            if stock.get(color, 0) <= 0:
+                continue                      # 該色庫存已被別人卡走
+        P(n)["pending"] += e["delta"]
+        if color:
+            P(n)["line_colors"] = P(n).get("line_colors", []) + [f"{color}{e['delta']:+d}"]
+            stock[color] = stock.get(color, 0) - e["delta"]
     for p in people.values():
         p["total"] = p["reg"] + p["unreg"] + p["fix"] + p["pending"]
     depts = []
@@ -189,7 +208,8 @@ def handle(text):
             _add(name, delta, fix, "" if fix else color)
         except Exception as e:
             return f"記錄失敗，請稍後再試（{str(e)[:60]}）"
-        kind = "永久修正" if fix else "即時回報（下一份管制表進來後以管制表為準）"
+        kind = "永久修正" if fix else ("卡車（管制表登到名下前都算，該色庫存被卡完才作廢）" if color
+                                         else "即時回報（下一份管制表進來後以管制表為準）")
         lines.append(f"✅ 已記錄 {name} CR-V e:HEV S 庫存車 {color}{delta:+d}｜{kind}")
     try:
         data = build()
