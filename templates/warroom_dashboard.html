@@ -2118,23 +2118,24 @@ function renderAvail(d){
   if(d.today>=d.hide_from){el.innerHTML='<div class="card">12 月可販售車輛已結束</div>';return;}
   if(!d.has_avail){el.innerHTML='<div class="card">等今天 17:30 的管制表進來後就會顯示</div>';return;}
   const md=d.made?`${+d.made.slice(5,7)}/${+d.made.slice(8,10)}`:'—';
-  const groups={}; d.rows.forEach(r=>{(groups[r.model_name]=groups[r.model_name]||[]).push(r);});
+  const groups={}; d.rows.forEach(r=>{(groups[r.group]=groups[r.group]||[]).push(r);});
   const html=Object.entries(groups).map(([m,rs])=>{
     const sum=rs.reduce((a,r)=>a+r.avail,0);
     const tr=rs.map(r=>{
       const sp=/特仕車$/.test(r.trim);const trim=r.trim.replace(/ 特仕車$/,'');
       const qd=r.quota_dates.length?`<span class="qd">配額：${r.quota_dates.join('、')}</span>`:'';
       const dd=r.demo_ded?`<span class="qd">展示車有訂單排隊，已扣 ${r.demo_ded} 台</span>`:'';
-      return `<tr><td><span class="dot" style="background:${AV_COLOR[r.color]||'#475569'}"></span>${trim}${sp?'<span class="av-sp">特仕車</span>':''}　${r.color}${qd}${dd}</td><td>${r.now}</td><td>${r.quota}</td><td class="av">${r.avail}</td></tr>`;}).join('');
-    return `<div class="av-grp"><h3>${m}<span class="es-sub" style="font-weight:400">可販售 ${sum} 台</span></h3><table class="av-tb"><thead><tr><th>車型／顏色</th><th>現車</th><th>配額</th><th>可販售</th></tr></thead><tbody>${tr}</tbody></table></div>`;}).join('')||'<div class="es-sub">目前沒有可販售車輛</div>';
+      const ln=r.line?`<span class="qd" style="color:#93c5fd">📱 LINE 回報：${r.line_who.join('、')}（可販售 ${r.line}）</span>`:'';
+      return `<tr><td><span class="dot" style="background:${AV_COLOR[r.color]||'#475569'}"></span>${sp?'<span class="av-sp" style="margin:0 6px 0 0">特仕車</span>':''}${r.color}${qd}${dd}${ln}</td><td>${r.now}</td><td>${r.quota}</td><td class="av">${r.avail}</td></tr>`;}).join('');
+    return `<div class="av-grp"><h3>${m}<span class="es-sub" style="font-weight:400">可販售 ${sum} 台</span></h3><table class="av-tb"><thead><tr><th>顏色</th><th>現車</th><th>配額</th><th>可販售</th></tr></thead><tbody>${tr}</tbody></table></div>`;}).join('')||'<div class="es-sub">目前沒有可販售車輛</div>';
   const t=d.total;
   el.innerHTML=`<div class="card mb24 es-hero" style="border-color:rgba(249,115,22,.45);background:linear-gradient(135deg,rgba(249,115,22,.14),var(--surface) 55%)">
     <h2>📋 12 月可販售車輛</h2>
     <div class="es-sub">巧克力（歸仁＋永康）｜新車動態管制表 ${md}｜可販售＝現車＋配額</div>
-    <div class="es-kpis"><div><div class="v" style="color:#f97316">${t.avail}</div><div class="l">可販售</div></div><div><div class="v">${t.now}</div><div class="l">現車</div></div><div><div class="v" style="color:#93c5fd">${t.quota}</div><div class="l">配額</div></div></div>
+    <div class="es-kpis"><div><div class="v" style="color:#f97316">${t.avail}</div><div class="l">可販售</div></div><div><div class="v">${t.now}</div><div class="l">現車</div></div><div><div class="v" style="color:#93c5fd">${t.quota}</div><div class="l">配額</div></div>${t.line?`<div><div class="v" style="color:#a78bfa">${t.line}</div><div class="l">LINE 回報已賣</div></div>`:''}</div>
   </div>
   <div class="card mb24">${html}
-    <div class="es-sub" style="margin-top:6px">現車＝到車日有填、還沒掛課別／業代／客戶。配額＝最前面有字（永康／歸仁＋日期、X日下訂X日到車…）、還沒掛人。特仕車獨立一列。展示車後面緊接著有訂單排隊就扣掉；拉到最下面的訂單不算。每天 17:30 依當天管制表更新（沒到就 18:00 再更新一次）。</div>
+    <div class="es-sub" style="margin-top:6px">現車＝到車日有填、還沒掛課別／業代／客戶。配額＝最前面有字（永康／歸仁＋日期、X日下訂X日到車…）、還沒掛人。特仕車獨立一列。展示車後面緊接著有訂單排隊就扣掉；拉到最下面的訂單不算。每天 17:30 依當天管制表更新（沒到就 18:00 再更新一次）。LINE 即時回報（例：姉瑀 HRV e:HEV Prestige 風尚灰+1）會先扣可販售，等管制表登到他名下就改以管制表為準。</div>
   </div>`;
 }
 loadAvail();
