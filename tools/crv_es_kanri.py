@@ -91,7 +91,63 @@ def parse(path):
         for k in ("arrive", "order", "reg"):
             c[k] = c[k].isoformat() if c[k] else None
         out.append(c)
-    return {"made": made.isoformat() if made else None, "cars": out, "stock": stock}
+    return {"made": made.isoformat() if made else None, "cars": out, "stock": stock,
+            "avail": available(rows, end_main)}
+
+
+def available(rows, end_main):
+    """12 月可販售車輛（宗鑫 2026-12-15 定）：
+    - 現車：到車日有填、後面沒有課別/業代/客戶
+    - 配額：最前面（預定到車日欄）有字、後面沒有課別/業代/客戶
+    - 特仕車（最前面或到車日欄有「特仕」）獨立一列：車型後加「特仕車」
+    - 展示車（車身號碼有「展」）沒配訂單、後面緊接著有排隊訂單（同車型顏色、中間沒空白列、
+      沒車也沒配額的訂單）→ 那台展示車扣掉；一般現車/配額不扣；拉到最下面（隔空白列）的訂單不管
+    - 可販售＝現車＋配額
+    """
+    T = {}
+    order = []
+    grp, gap, queue, demo = None, False, {}, {}
+    for r in rows[3:end_main]:
+        if not _s(r[6]):
+            continue
+        c, k, vin = _s(r[2]), _s(r[10]), _s(r[9])
+        g = (_s(r[6]), _s(r[7]), _s(r[8]).replace("\t", ""))
+        if g != grp:
+            grp, gap = g, False
+        sp = "特仕" in c or "特仕" in k
+        key = (g[0], g[1] + (" 特仕車" if sp else ""), g[2])
+        if key not in T:
+            T[key] = {"model": key[0], "trim": key[1], "color": key[2], "now": 0, "quota": 0,
+                      "demo_ded": 0, "quota_dates": []}
+            order.append(key)
+        t = T[key]
+        sold = any(_s(r[j]) for j in (11, 12, 13))
+        if not (c or k or vin or sold):
+            gap = True
+            continue
+        if sold:
+            if not k and not c and not vin and not gap:
+                queue[g] = queue.get(g, 0) + 1
+            continue
+        if k:
+            t["now"] += 1
+            if "展" in vin:
+                demo.setdefault(g, []).append(key)
+        elif c:
+            t["quota"] += 1
+            t["quota_dates"].append(c)
+    for g, keys in demo.items():
+        n = min(len(keys), queue.get(g, 0))
+        for key in keys[:n]:
+            T[key]["now"] -= 1
+            T[key]["demo_ded"] += 1
+    out = []
+    for key in order:
+        t = T[key]
+        t["avail"] = t["now"] + t["quota"]
+        if t["avail"] or t["demo_ded"]:
+            out.append(t)
+    return out
 
 
 if __name__ == "__main__":
