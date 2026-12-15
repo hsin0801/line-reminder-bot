@@ -191,11 +191,13 @@ def _norm_text(text):
 
 
 def match(text):
-    return bool(_PAT.match(_norm_text(text)))
+    return bool(_PAT.match(_norm_text(text))) or bool(_AV_PAT.match(_av_norm(text)))
 
 
 def handle(text):
     m = _PAT.match(_norm_text(text))
+    if not m:
+        return handle_avail(text) or "看不懂指令"
     lines = []
     if m and m.group(1):
         name = ALIAS[m.group(1)]
@@ -234,15 +236,143 @@ AVAIL_HIDE_FROM = "2027-01-01"
 _MODEL_NAME = {"CRV": "CR-V", "ZRV": "ZR-V", "HR-V": "HR-V", "FIT": "FIT", "CIVIC": "CIVIC", "Prelude": "Prelude"}
 
 
+AV_ORDER = [("CRV", "e:HEV S"), ("CRV", "e:HEV P"), ("HR-V", "e:HEV P"), ("FIT", "e:HEV"), ("FIT", "Home"), ("ZRV", "e:HEV")]
+AV_COLOR_ORDER = ["白", "流星灰", "風尚灰", "黑"]
+AV_MODEL = {"CRV": "CRV", "HRV": "HR-V", "FIT": "FIT", "ZRV": "ZRV"}
+AV_TRIM = {"EHEVS": "e:HEV S", "ES": "e:HEV S", "S": "e:HEV S",
+           "EHEVP": "e:HEV P", "EHEVPRESTIGE": "e:HEV P", "PRESTIGE": "e:HEV P", "EP": "e:HEV P", "P": "e:HEV P",
+           "EHEV": "e:HEV", "HOME": "Home"}
+
+
+def _av_sort_key(t):
+    base = t["trim"].replace(" 特仕車", "")
+    try:
+        mi = AV_ORDER.index((t["model"], base))
+    except ValueError:
+        mi = len(AV_ORDER)
+    ci = AV_COLOR_ORDER.index(t["color"]) if t["color"] in AV_COLOR_ORDER else len(AV_COLOR_ORDER)
+    return (mi, t["model"], base, t["trim"] != base, ci, t["color"])
+
+
+def _av_entries(snap):
+    """LINE 即時回報（賣掉＝可販售 -1）：管制表登到他名下（同車型顏色、訂車日不早於回報前 3 天）就由管制表接手。
+    CR-V ES 庫存車競賽帶車色的回報也一併扣可販售。"""
+    out = []
+    sold = list(snap.get("avail_sold", []))
+    used = set()
+    from datetime import date as _date
+    for e in sorted(load(), key=lambda x: x.get("ts", "")):
+        n = e.get("name")
+        if not n or e.get("fix"):
+            continue
+        if e.get("kind") == "avail":
+            model, trim, color = e["model"], e["trim"], e["color"]
+        else:
+            color = e.get("color") or COLOR_OVERRIDE.get(f"{e['ts']}|{n}", "")
+            if not color:
+                continue
+            model, trim = "CRV", "e:HEV S"
+        if e["delta"] > 0:
+            since = (_date.fromisoformat(e["ts"][:10]) - timedelta(days=3)).isoformat()
+            hit = next((i for i, c in enumerate(sold) if i not in used and c["rep"] == n and c["model"] == model
+                        and c["trim"] == trim and c["color"] == color and (c.get("order") or "") >= since), None)
+            if hit is not None:
+                used.add(hit)
+                continue
+        out.append({"name": n, "model": model, "trim": trim, "color": color, "delta": e["delta"], "ts": e["ts"]})
+    return out
+
+
 def build_avail():
     """前端「12月可販售車輛」分頁用。"""
     snap = load_snapshot() or {}
-    rows = []
+    T = {}
     for t in snap.get("avail", []):
-        if not t.get("avail"):
+        T[(t["model"], t["trim"], t["color"])] = {**t, "line": 0, "line_who": []}
+    for e in _av_entries(snap) if "avail_sold" in snap else []:
+        k = (e["model"], e["trim"], e["color"])
+        if k not in T:
+            T[k] = {"model": k[0], "trim": k[1], "color": k[2], "now": 0, "quota": 0, "demo_ded": 0,
+                    "quota_dates": [], "avail": 0, "line": 0, "line_who": []}
+        T[k]["line"] -= e["delta"]
+        T[k]["line_who"].append(f"{e['name']}{e['delta']:+d}")
+    rows = []
+    for t in sorted(T.values(), key=_av_sort_key):
+        t["avail"] = max(0, t["now"] + t["quota"] + t["line"])
+        if not t["avail"] and not t["line"]:
             continue
-        rows.append({**t, "model_name": _MODEL_NAME.get(t["model"], t["model"])})
+        base = t["trim"].replace(" 特仕車", "")
+        rows.append({**t, "model_name": _MODEL_NAME.get(t["model"], t["model"]),
+                     "group": f"{_MODEL_NAME.get(t['model'], t['model'])} {base}"})
     return {"made": snap.get("made"), "file": snap.get("file"), "rows": rows,
             "has_avail": "avail" in snap, "hide_from": AVAIL_HIDE_FROM,
             "today": datetime.now(TPE).strftime("%Y-%m-%d"),
-            "total": {k: sum(r[k] for r in rows) for k in ("now", "quota", "avail")}}
+            "total": {k: sum(r[k] for r in rows) for k in ("now", "quota", "avail", "line")}}
+
+
+_AV_COLORS = _COLORS
+_AV_PAT = re.compile(rf"^({_NAMES})(CRV|HRV|FIT|ZRV)(EHEVPRESTIGE|EHEVS|EHEVP|EHEV|PRESTIGE|HOME|ES|EP)?"
+                     rf"(特仕車?)?({_AV_COLORS})([+＋\-－])(\d{{0,2}})台?$|^(可販售|可販售車輛|可賣車)$")
+
+
+def _av_norm(text):
+    return (text.replace(" ", "").replace("　", "").upper().replace("CR-V", "CRV").replace("HR-V", "HRV")
+            .replace("ZR-V", "ZRV").replace("E:HEV", "EHEV").replace("E：HEV", "EHEV"))
+
+
+def _av_summary(data, focus=None):
+    md = data.get("made") or ""
+    lines = [f"📋 12 月可販售車輛（管制表 {int(md[5:7])}/{int(md[8:10])}）：共 {data['total']['avail']} 台" if md
+             else "📋 12 月可販售車輛"]
+    grp = None
+    for r in data["rows"]:
+        if focus and (r["model"], r["trim"].replace(" 特仕車", "")) != focus:
+            continue
+        if r["group"] != grp:
+            grp = r["group"]
+            lines.append(f"【{grp}】")
+        sp = "特仕車 " if r["trim"].endswith("特仕車") else ""
+        ln = f"（LINE {r['line']:+d}）" if r["line"] else ""
+        lines.append(f"  {sp}{r['color']} {r['avail']} 台{ln}")
+    return "\n".join(lines)
+
+
+def handle_avail(text):
+    m = _AV_PAT.match(_av_norm(text))
+    if not m:
+        return None
+    if m.group(8):
+        return _av_summary(build_avail())
+    name = ALIAS[m.group(1)]
+    model = AV_MODEL[m.group(2)]
+    trim = AV_TRIM.get(m.group(3) or "", "")
+    if not trim:
+        trim = {"FIT": "e:HEV", "ZRV": "e:HEV"}.get(model, "")
+    if not trim:
+        return "請寫車型等級，例如：姉瑀 HRV e:HEV Prestige 風尚灰+1"
+    if model in ("FIT", "ZRV") and trim in ("e:HEV S", "e:HEV P"):
+        trim = "e:HEV"
+    if m.group(4):
+        trim += " 特仕車"
+    color = COLORS[m.group(5)]
+    n = int(m.group(7)) if m.group(7) else 1
+    if n == 0 or n > 5:
+        return "數字怪怪的，一次請回報 1～5 台"
+    delta = n if m.group(6) in "+＋" else -n
+    try:
+        from drive_json_store import save_json_to_drive
+        from drive_reader import DAILY_REPORT_FOLDER_ID
+        with _lock:
+            entries = load(force=True)
+            entries.append({"ts": _now(), "name": name, "delta": delta, "fix": False, "kind": "avail",
+                            "model": model, "trim": trim, "color": color})
+            save_json_to_drive(DAILY_REPORT_FOLDER_ID, MANUAL_FILENAME, {"entries": entries})
+            _cache["entries"] = entries
+    except Exception as e:
+        return f"記錄失敗，請稍後再試（{str(e)[:60]}）"
+    head = (f"✅ 已記錄 {name} {_MODEL_NAME.get(model, model)} {trim} {color} {delta:+d}"
+            f"｜可販售 {'-' if delta > 0 else '+'}{abs(delta)}（管制表登到他名下後以管制表為準）")
+    try:
+        return head + "\n" + _av_summary(build_avail(), focus=(model, trim.replace(" 特仕車", "")))
+    except Exception:
+        return head
