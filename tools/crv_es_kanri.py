@@ -91,8 +91,18 @@ def parse(path):
         for k in ("arrive", "order", "reg"):
             c[k] = c[k].isoformat() if c[k] else None
         out.append(c)
+    av, sold = available(rows, end_main)
+    if st is not None:    # 本月領牌也算「已登到業代名下」
+        for r in rows[st + 2:]:
+            if not _s(r[G["車種"]]) or not _s(r[G["業代"]]):
+                continue
+            sp = "特仕" in _s(r[G["到車日"]])
+            od = _d(r[G["訂車日"]])
+            sold.append({"rep": _s(r[G["業代"]]), "model": _s(r[G["車種"]]),
+                         "trim": _s(r[G["車型"]]) + (" 特仕車" if sp else ""), "color": _s(r[G["車色"]]),
+                         "order": od.isoformat() if od else None})
     return {"made": made.isoformat() if made else None, "cars": out, "stock": stock,
-            "avail": available(rows, end_main)}
+            "avail": av, "avail_sold": sold}
 
 
 def available(rows, end_main):
@@ -106,6 +116,7 @@ def available(rows, end_main):
     """
     T = {}
     order = []
+    sold_rows = []   # 已掛業代的車／配額（給 LINE 即時回報對帳用，不含客戶姓名）
     grp, gap, queue, demo = None, False, {}, {}
     for r in rows[3:end_main]:
         if not _s(r[6]):
@@ -128,6 +139,10 @@ def available(rows, end_main):
         if sold:
             if not k and not c and not vin and not gap:
                 queue[g] = queue.get(g, 0) + 1
+            if k or c or vin:
+                od = _d(r[14])
+                sold_rows.append({"rep": _s(r[12]), "model": key[0], "trim": key[1], "color": key[2],
+                                  "order": od.isoformat() if od else None})
             continue
         if k:
             t["now"] += 1
@@ -147,7 +162,7 @@ def available(rows, end_main):
         t["avail"] = t["now"] + t["quota"]
         if t["avail"] or t["demo_ded"]:
             out.append(t)
-    return out
+    return out, sold_rows
 
 
 if __name__ == "__main__":
