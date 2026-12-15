@@ -2108,7 +2108,7 @@ function renderEs(d){
 loadEs();
 
 // ══════════════════════ 12 月可販售車輛（新車動態管制表） ══════════════════════
-const AV_COLOR={'白':'#f8fafc','白內黑':'#f8fafc','流星灰':'#9ca3af','風尚灰':'#6b7280','黑':'#111827','紅':'#dc2626','藍':'#2563eb','深海藍':'#1e3a8a','音速灰':'#64748b'};
+const AV_COLOR={'白':'#f8fafc','白內黑':'#f8fafc','流星灰':'#4b5563','風尚灰':'#b5b1a8','黑':'#111827','紅':'#dc2626','藍':'#2563eb','深海藍':'#1e3a8a','音速灰':'#64748b'};
 async function loadAvail(retry){
   try{
     const r=await fetch(BASE+'/warroom/avail.json',{cache:'no-store'});
