@@ -286,19 +286,26 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .es-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:10px 0 4px}
 .es-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 @media(max-width:640px){.es-row{grid-template-columns:32px 74px 1fr 44px;gap:6px}.es-dept{font-size:13px}.es-num{font-size:19px}.es-ppl{padding-left:12px}}
-.av-grp{margin-bottom:18px}
-.av-grp h3{font-size:16px;font-weight:900;margin:4px 0 8px;display:flex;align-items:center;gap:8px}
-.av-tb{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
-.av-tb th:not(:first-child),.av-tb td:not(:first-child){width:72px}
-@media(max-width:640px){.av-tb th:not(:first-child),.av-tb td:not(:first-child){width:46px}}
-.av-tb th{font-size:12px;color:var(--sub);font-weight:600;text-align:right;padding:6px 8px;border-bottom:1px solid var(--border)}
+.av-wrap{padding:16px 18px}
+.av-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.av-title{font-size:19px;font-weight:900}
+.av-k{display:flex;gap:16px}.av-k div{display:flex;flex-direction:column;align-items:center}
+.av-k b{font-size:24px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.av-k span{font-size:11px;color:var(--sub)}
+.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.av-card{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.02)}
+.av-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}.av-h b{font-size:14px}.av-h span{font-size:13px;color:#f97316;font-weight:800}
+.av-tb{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.av-tb th:not(:first-child),.av-tb td:not(:first-child){width:44px}
+.av-tb th{font-size:11px;color:var(--sub);font-weight:600;text-align:right;padding:3px 4px;border-bottom:1px solid var(--border)}
 .av-tb th:first-child,.av-tb td:first-child{text-align:left}
-.av-tb td{padding:9px 8px;border-bottom:1px dashed var(--border);text-align:right;font-variant-numeric:tabular-nums}
-.av-tb td.av{font-size:20px;font-weight:900;color:#f97316}
-.av-tb .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(255,255,255,.35)}
-.av-tb .qd{display:block;font-size:11px;color:var(--sub);margin-top:2px;font-weight:400}
-.av-sp{font-size:11px;background:#f59e0b;color:#111;border-radius:4px;padding:1px 5px;margin-left:6px;font-weight:800}
-@media(max-width:640px){.av-tb{font-size:13px}.av-tb td{padding:8px 4px}.av-tb td.av{font-size:17px}}
+.av-tb td{padding:4px 4px;border-bottom:1px dashed rgba(255,255,255,.06);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.av-tb td.av{font-size:16px;font-weight:900;color:#f97316}
+.av-tb .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(255,255,255,.35)}
+.av-sp{font-size:10px;background:#f59e0b;color:#111;border-radius:3px;padding:0 4px;margin-right:4px;font-weight:800}
+.av-ln{font-size:11px;color:#a78bfa;margin-left:4px;font-weight:700}
+.av-foot{margin-top:10px;font-size:11px}
+.av-s{display:none}
+@media(max-width:640px){.av-grid{grid-template-columns:1fr 1fr;gap:6px}.av-card{padding:6px 6px}.av-h b{font-size:12px}.av-h span{font-size:12px}.av-tb{font-size:12px}.av-tb th:not(:first-child),.av-tb td:not(:first-child){width:24px;padding:3px 2px}.av-tb th:last-child,.av-tb td:last-child{width:30px}.av-tb td:first-child{overflow:hidden;text-overflow:ellipsis}.av-tb td.av{font-size:14px}.av-l{display:none}.av-s{display:inline}.av-k{gap:12px}.av-k b{font-size:20px}.av-tb .dot{display:none}.av-ln{font-size:10px;margin-left:2px}.av-tb td:first-child{letter-spacing:-.3px}.av-sp{font-size:9px;padding:0 2px;margin-right:2px}}
 </style>
 </head>
 <body>
@@ -2119,23 +2126,19 @@ function renderAvail(d){
   if(!d.has_avail){el.innerHTML='<div class="card">等今天 17:30 的管制表進來後就會顯示</div>';return;}
   const md=d.made?`${+d.made.slice(5,7)}/${+d.made.slice(8,10)}`:'—';
   const groups={}; d.rows.forEach(r=>{(groups[r.group]=groups[r.group]||[]).push(r);});
-  const html=Object.entries(groups).map(([m,rs])=>{
+  const cards=Object.entries(groups).map(([m,rs])=>{
     const sum=rs.reduce((a,r)=>a+r.avail,0);
     const tr=rs.map(r=>{
-      const sp=/特仕車$/.test(r.trim);const trim=r.trim.replace(/ 特仕車$/,'');
-      const qd=r.quota_dates.length?`<span class="qd">配額：${r.quota_dates.join('、')}</span>`:'';
-      const dd=r.demo_ded?`<span class="qd">展示車有訂單排隊，已扣 ${r.demo_ded} 台</span>`:'';
-      const ln=r.line?`<span class="qd" style="color:#93c5fd">📱 LINE 回報：${r.line_who.join('、')}（可販售 ${r.line}）</span>`:'';
-      return `<tr><td><span class="dot" style="background:${AV_COLOR[r.color]||'#475569'}"></span>${sp?'<span class="av-sp" style="margin:0 6px 0 0">特仕車</span>':''}${r.color}${qd}${dd}${ln}</td><td>${r.now}</td><td>${r.quota}</td><td class="av">${r.avail}</td></tr>`;}).join('');
-    return `<div class="av-grp"><h3>${m}<span class="es-sub" style="font-weight:400">可販售 ${sum} 台</span></h3><table class="av-tb"><thead><tr><th>顏色</th><th>現車</th><th>配額</th><th>可販售</th></tr></thead><tbody>${tr}</tbody></table></div>`;}).join('')||'<div class="es-sub">目前沒有可販售車輛</div>';
+      const sp=/特仕車$/.test(r.trim);
+      const ln=r.line?`<span class="av-ln">📱${r.line}</span>`:'';
+      return `<tr><td><span class="dot" style="background:${AV_COLOR[r.color]||'#475569'}"></span>${sp?'<span class="av-sp">特仕</span>':''}${r.color}${ln}</td><td>${r.now}</td><td>${r.quota}</td><td class="av">${r.avail}</td></tr>`;}).join('');
+    return `<div class="av-card"><div class="av-h"><b>${m}</b><span>${sum} 台</span></div><table class="av-tb"><thead><tr><th>顏色</th><th><span class="av-l">現車</span><span class="av-s">現</span></th><th><span class="av-l">配額</span><span class="av-s">配</span></th><th><span class="av-l">可販售</span><span class="av-s">可售</span></th></tr></thead><tbody>${tr}</tbody></table></div>`;}).join('')||'<div class="es-sub">目前沒有可販售車輛</div>';
   const t=d.total;
-  el.innerHTML=`<div class="card mb24 es-hero" style="border-color:rgba(249,115,22,.45);background:linear-gradient(135deg,rgba(249,115,22,.14),var(--surface) 55%)">
-    <h2>📋 12 月可販售車輛</h2>
-    <div class="es-sub">巧克力（歸仁＋永康）｜新車動態管制表 ${md}｜可販售＝現車＋配額</div>
-    <div class="es-kpis"><div><div class="v" style="color:#f97316">${t.avail}</div><div class="l">可販售</div></div><div><div class="v">${t.now}</div><div class="l">現車</div></div><div><div class="v" style="color:#93c5fd">${t.quota}</div><div class="l">配額</div></div>${t.line?`<div><div class="v" style="color:#a78bfa">${t.line}</div><div class="l">LINE 回報已賣</div></div>`:''}</div>
-  </div>
-  <div class="card mb24">${html}
-    <div class="es-sub" style="margin-top:6px">現車＝到車日有填、還沒掛課別／業代／客戶。配額＝最前面有字（永康／歸仁＋日期、X日下訂X日到車…）、還沒掛人。特仕車獨立一列。展示車後面緊接著有訂單排隊就扣掉；拉到最下面的訂單不算。每天 17:30 依當天管制表更新（沒到就 18:00 再更新一次）。LINE 即時回報（例：姉瑀 HRV e:HEV Prestige 風尚灰+1）會先扣可販售，等管制表登到他名下就改以管制表為準。</div>
+  el.innerHTML=`<div class="card av-wrap">
+    <div class="av-top"><div><div class="av-title">📋 12 月可販售車輛</div><div class="es-sub">巧克力（歸仁＋永康）｜管制表 ${md}</div></div>
+      <div class="av-k"><div><b style="color:#f97316">${t.avail}</b><span>可販售</span></div><div><b>${t.now}</b><span>現車</span></div><div><b style="color:#93c5fd">${t.quota}</b><span>配額</span></div>${t.line?`<div><b style="color:#a78bfa">${t.line}</b><span>LINE已賣</span></div>`:''}</div></div>
+    <div class="av-grid">${cards}</div>
+    <div class="es-sub av-foot">可販售＝現車＋配額（已扣掛業代的車；展示車有訂單排隊會扣掉）｜📱＝LINE 即時回報</div>
   </div>`;
 }
 loadAvail();
