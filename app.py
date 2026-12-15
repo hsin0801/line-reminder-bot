@@ -251,6 +251,11 @@ def webhook():
                 code, name = random.choice(stocks)
                 reply_message(reply_token, [{"type": "text", "text": f"📈 今日推薦股票\n\n【{code} {name}】\n\n⚠️ 僅供娛樂，不構成投資建議！"}])
 
+        elif text in ("可販售", "可販售車輛", "可賣車"):
+            # 12 月可販售車輛查詢：群組內所有人都能用（回報 +1 仍限宗鑫）
+            import crv_es_stock
+            reply_message(reply_token, [{"type": "text", "text": crv_es_stock.handle_avail(text) or "目前讀不到資料"}])
+
         elif user_id == alarms.ALARM_OWNER_ID and __import__("sales_star").match(text):
             # 11 月銷售達人排行榜（岱宏現訂交-1 / 岱宏現訂交P-1 / 達人排行）
             import sales_star
