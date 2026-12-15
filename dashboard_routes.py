@@ -403,6 +403,16 @@ def crv_es_json():
         return jsonify({"depts": [], "error": str(e)})
 
 
+@warroom_bp.route("/avail.json")
+def avail_json():
+    """12 月可販售車輛（動態管制表彙總）。"""
+    try:
+        import crv_es_stock
+        return jsonify(crv_es_stock.build_avail())
+    except Exception as e:
+        return jsonify({"rows": [], "error": str(e)})
+
+
 @warroom_bp.route("/sales-star.json")
 def sales_star_json():
     """11 月銷售達人排行榜：兩據點排名＋旗子（含 LINE 現訂交修正）。"""
