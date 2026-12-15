@@ -227,3 +227,22 @@ def handle(text):
         detail = "、".join(f"{c} {n}" for c, n in data["stock"].items() if n) or "無"
         lines.append(f"📦 12/1 前庫存剩 {data['stock_total']} 台（{detail}）")
     return "\n".join(lines)
+
+
+# ───────────────────────── 12 月可販售車輛（同一份管制表彙總） ─────────────────────────
+AVAIL_HIDE_FROM = "2027-01-01"
+_MODEL_NAME = {"CRV": "CR-V", "ZRV": "ZR-V", "HR-V": "HR-V", "FIT": "FIT", "CIVIC": "CIVIC", "Prelude": "Prelude"}
+
+
+def build_avail():
+    """前端「12月可販售車輛」分頁用。"""
+    snap = load_snapshot() or {}
+    rows = []
+    for t in snap.get("avail", []):
+        if not t.get("avail"):
+            continue
+        rows.append({**t, "model_name": _MODEL_NAME.get(t["model"], t["model"])})
+    return {"made": snap.get("made"), "file": snap.get("file"), "rows": rows,
+            "has_avail": "avail" in snap, "hide_from": AVAIL_HIDE_FROM,
+            "today": datetime.now(TPE).strftime("%Y-%m-%d"),
+            "total": {k: sum(r[k] for r in rows) for k in ("now", "quota", "avail")}}
