@@ -135,7 +135,7 @@ def build():
     from datetime import date as _date
     for e in sorted(load(), key=lambda x: x.get("ts", "")):
         n = e.get("name")
-        if not n:
+        if not n or e.get("kind") in ("avail", "hold"):   # 可販售回報／不出車不算 ES 競賽
             continue
         color = e.get("color") or COLOR_OVERRIDE.get(f"{e['ts']}|{n}", "")
         if e.get("fix"):
