@@ -297,16 +297,19 @@ def build_avail():
                     "quota_dates": [], "avail": 0, "line": 0, "line_who": []}
         T[k]["line"] -= e["delta"]
         T[k]["line_who"].append(f"{e['name']}{e['delta']:+d}")
-    for k, n in (_holds(snap) if "avail" in snap else {}).items():
-        if k not in T:
-            T[k] = {"model": k[0], "trim": k[1], "color": k[2], "now": 0, "quota": 0, "demo_ded": 0,
-                    "quota_dates": [], "avail": 0, "line": 0, "line_who": []}
-        T[k]["hold"] = n
+    hs, xs = _holds(snap, both=True) if "avail" in snap else ({}, {})
+    for field, src in (("hold", hs), ("xfer", xs)):
+        for k, n in src.items():
+            if k not in T:
+                T[k] = {"model": k[0], "trim": k[1], "color": k[2], "now": 0, "quota": 0, "demo_ded": 0,
+                        "quota_dates": [], "avail": 0, "line": 0, "line_who": []}
+            T[k][field] = n
     rows = []
     for t in sorted(T.values(), key=_av_sort_key):
         t.setdefault("hold", 0)
-        t["avail"] = max(0, t["now"] + t["quota"] + t["line"] - t["hold"])
-        if not t["avail"] and not t["line"] and not t["hold"]:
+        t.setdefault("xfer", 0)          # 調撥：正＝調入、負＝調出
+        t["avail"] = max(0, t["now"] + t["quota"] + t["line"] - t["hold"] + t["xfer"])
+        if not t["avail"] and not t["line"] and not t["hold"] and not t["xfer"]:
             continue
         base = t["trim"].replace(" 特仕車", "")
         rows.append({**t, "model_name": _MODEL_NAME.get(t["model"], t["model"]),
@@ -314,7 +317,7 @@ def build_avail():
     return {"made": snap.get("made"), "file": snap.get("file"), "rows": rows,
             "has_avail": "avail" in snap, "hide_from": AVAIL_HIDE_FROM,
             "today": datetime.now(TPE).strftime("%Y-%m-%d"),
-            "total": {k: sum(r[k] for r in rows) for k in ("now", "quota", "avail", "line", "hold")}}
+            "total": {k: sum(r[k] for r in rows) for k in ("now", "quota", "avail", "line", "hold", "xfer")}}
 
 
 _AV_COLORS = _COLORS
@@ -339,7 +342,8 @@ def _av_summary(data, focus=None):
             grp = r["group"]
             lines.append(f"【{grp}】")
         sp = "特仕車 " if r["trim"].endswith("特仕車") else ""
-        ln = (f"（LINE {r['line']:+d}）" if r["line"] else "") + (f"（不出車 -{r['hold']}）" if r.get("hold") else "")
+        ln = ((f"（LINE {r['line']:+d}）" if r["line"] else "") + (f"（不出車 -{r['hold']}）" if r.get("hold") else "")
+              + (f"（調撥 {r['xfer']:+d}）" if r.get("xfer") else ""))
         lines.append(f"  {sp}{r['color']} {r['avail']} 台{ln}")
     return "\n".join(lines)
 
@@ -385,33 +389,47 @@ def handle_avail(text):
         return head
 
 
-# ───────────────────────── 配額不出車（宗鑫 12/17） ─────────────────────────
-#   不出車 CRV EP 白1      → 可販售先扣 1 台
-#   不出車 CRV EP 白恢復1  → 加回來
-#   不出車                 → 列出目前扣著的
+# ───────────────────────── 配額不出車／調撥（宗鑫 12/17、12/20） ─────────────────────────
+#   不出車 CRV EP 白1 / 不出車 CRV EP 白恢復1   → 可販售先扣／加回
+#   調出 FIT e:HEV 流星灰2 / 調入 FIT e:HEV 流星灰1 → 調撥：調出扣、調入加（打錯可用「取消」：調出 … 取消1）
+#   不出車 / 調撥                                 → 列出目前扣著／調撥中的
 #   新的管制表出來（製表日當天 17:00 以後才算新）就自動恢復
-_HOLD_PAT = re.compile(rf"^不出車(?:(CRV|HRV|FIT|ZRV)(EHEVPRESTIGE|EHEVS|EHEVP|EHEV|PRESTIGE|HOME|ES|EP)?"
-                       rf"(特仕車?)?({_AV_COLORS})(恢復|[+＋\-－])?(\d{{0,2}})台?)?$")
+_HOLD_PAT = re.compile(rf"^(不出車|調出|調入|調撥)(?:(CRV|HRV|FIT|ZRV)(EHEVPRESTIGE|EHEVS|EHEVP|EHEV|PRESTIGE|HOME|ES|EP)?"
+                       rf"(特仕車?)?({_AV_COLORS})(恢復|取消|[+＋\-－])?(\d{{0,2}})台?)?$")
 
 
-def _holds(snap):
+def _holds(snap, both=False):
+    """回傳 不出車 {key: 扣幾台}；both=True 時再回傳 調撥 {key: 淨調入台數（負＝調出）}"""
     made = (snap.get("made") or "") + "T17:00:00"
-    out = {}
+    hold, xfer = {}, {}
     for e in load():
         if e.get("kind") != "hold" or e["ts"] <= made:
             continue
         k = (e["model"], e["trim"], e["color"])
-        out[k] = out.get(k, 0) + e["delta"]
-    return {k: v for k, v in out.items() if v > 0}
+        if e.get("tag") in ("調出", "調入"):
+            xfer[k] = xfer.get(k, 0) + e["delta"]
+        else:
+            hold[k] = hold.get(k, 0) + e["delta"]
+    hold = {k: v for k, v in hold.items() if v > 0}
+    xfer = {k: v for k, v in xfer.items() if v}
+    return (hold, xfer) if both else hold
 
 
-def _hold_list(snap):
-    hs = _holds(snap)
-    if not hs:
-        return "目前沒有扣著的不出車配額"
-    lines = ["🚫 不出車（下一份管制表出來自動恢復）"]
-    for (m, t, c), n in sorted(hs.items(), key=lambda kv: _av_sort_key({"model": kv[0][0], "trim": kv[0][1], "color": kv[0][2]})):
-        lines.append(f"  {_MODEL_NAME.get(m, m)} {t} {c} -{n}")
+def _hold_list(snap, which):
+    hs, xs = _holds(snap, both=True)
+    key = lambda kv: _av_sort_key({"model": kv[0][0], "trim": kv[0][1], "color": kv[0][2]})
+    if which == "不出車":
+        if not hs:
+            return "目前沒有扣著的不出車配額"
+        lines = ["🚫 不出車（下一份管制表出來自動恢復）"]
+        for (m, t, c), n in sorted(hs.items(), key=key):
+            lines.append(f"  {_MODEL_NAME.get(m, m)} {t} {c} -{n}")
+    else:
+        if not xs:
+            return "目前沒有調撥中的車"
+        lines = ["🔁 調撥（下一份管制表出來自動恢復）"]
+        for (m, t, c), n in sorted(xs.items(), key=key):
+            lines.append(f"  {_MODEL_NAME.get(m, m)} {t} {c} {'調入' if n > 0 else '調出'} {abs(n)}")
     return "\n".join(lines)
 
 
@@ -419,35 +437,43 @@ def handle_hold(text):
     m = _HOLD_PAT.match(_av_norm(text))
     if not m:
         return None
-    if not m.group(1):
-        return _hold_list(load_snapshot() or {})
-    model = AV_MODEL[m.group(1)]
-    trim = AV_TRIM.get(m.group(2) or "", "") or {"FIT": "e:HEV", "ZRV": "e:HEV"}.get(model, "")
+    verb = m.group(1)
+    if not m.group(2):
+        return _hold_list(load_snapshot() or {}, "不出車" if verb == "不出車" else "調撥")
+    if verb == "調撥":
+        return "請寫「調出」或「調入」，例如：調出 FIT e:HEV 流星灰2"
+    model = AV_MODEL[m.group(2)]
+    trim = AV_TRIM.get(m.group(3) or "", "") or {"FIT": "e:HEV", "ZRV": "e:HEV"}.get(model, "")
     if not trim:
-        return "請寫車型等級，例如：不出車 CRV EP 白1"
+        return f"請寫車型等級，例如：{verb} CRV EP 白1"
     if model in ("FIT", "ZRV") and trim in ("e:HEV S", "e:HEV P"):
         trim = "e:HEV"
-    if m.group(3):
+    if m.group(4):
         trim += " 特仕車"
-    color = COLORS[m.group(4)]
-    n = int(m.group(6)) if m.group(6) else 1
+    color = COLORS[m.group(5)]
+    n = int(m.group(7)) if m.group(7) else 1
     if n == 0 or n > 9:
         return "數字怪怪的，一次 1～9 台"
-    restore = m.group(5) in ("恢復", "+", "＋")
-    delta = -n if restore else n
+    undo = m.group(6) in ("恢復", "取消", "+", "＋")
+    if verb == "不出車":
+        delta, tag = (-n if undo else n), "不出車"
+        msg = f"{'↩️ 恢復' if undo else '🚫 不出車'} {{car}} {'+' if undo else '-'}{n}"
+    else:
+        sign = 1 if verb == "調入" else -1          # 調撥淨值：調入 +、調出 -
+        delta, tag = (-sign * n if undo else sign * n), verb
+        msg = f"{'↩️ 取消' if undo else '🔁'}{verb} {{car}} {n} 台（可販售 {'-' if (sign > 0) == undo else '+'}{n}）"
     try:
         from drive_json_store import save_json_to_drive
         from drive_reader import DAILY_REPORT_FOLDER_ID
         with _lock:
             entries = load(force=True)
-            entries.append({"ts": _now(), "name": "", "delta": delta, "fix": False, "kind": "hold",
+            entries.append({"ts": _now(), "name": "", "delta": delta, "fix": False, "kind": "hold", "tag": tag,
                             "model": model, "trim": trim, "color": color})
             save_json_to_drive(DAILY_REPORT_FOLDER_ID, MANUAL_FILENAME, {"entries": entries})
             _cache["entries"] = entries
     except Exception as e:
         return f"記錄失敗，請稍後再試（{str(e)[:60]}）"
-    head = (f"{'↩️ 恢復' if restore else '🚫 不出車'} {_MODEL_NAME.get(model, model)} {trim} {color} "
-            f"{'+' if restore else '-'}{n}｜下一份管制表出來自動恢復")
+    head = msg.format(car=f"{_MODEL_NAME.get(model, model)} {trim} {color}") + "｜下一份管制表出來自動恢復"
     try:
         return head + "\n" + _av_summary(build_avail(), focus=(model, trim.replace(" 特仕車", "")))
     except Exception:
