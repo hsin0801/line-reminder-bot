@@ -2130,15 +2130,15 @@ function renderAvail(d){
     const sum=rs.reduce((a,r)=>a+r.avail,0);
     const tr=rs.map(r=>{
       const sp=/特仕車$/.test(r.trim);
-      const ln=(r.line?`<span class="av-ln">📱${r.line}</span>`:'')+(r.hold?`<span class="av-ln" style="color:#f87171">🚫-${r.hold}</span>`:'');
+      const ln=(r.line?`<span class="av-ln">📱${r.line}</span>`:'')+(r.hold?`<span class="av-ln" style="color:#f87171">🚫-${r.hold}</span>`:'')+(r.xfer?`<span class="av-ln" style="color:#34d399">🔁${r.xfer>0?'+':''}${r.xfer}</span>`:'');
       return `<tr><td><span class="dot" style="background:${AV_COLOR[r.color]||'#475569'}"></span>${sp?'<span class="av-sp">特仕</span>':''}${r.color}${ln}</td><td>${r.now}</td><td>${r.quota}</td><td class="av">${r.avail}</td></tr>`;}).join('');
     return `<div class="av-card"><div class="av-h"><b>${m}</b><span>${sum} 台</span></div><table class="av-tb"><thead><tr><th>顏色</th><th><span class="av-l">現車</span><span class="av-s">現</span></th><th><span class="av-l">配額</span><span class="av-s">配</span></th><th><span class="av-l">可販售</span><span class="av-s">可售</span></th></tr></thead><tbody>${tr}</tbody></table></div>`;}).join('')||'<div class="es-sub">目前沒有可販售車輛</div>';
   const t=d.total;
   el.innerHTML=`<div class="card av-wrap">
     <div class="av-top"><div><div class="av-title">📋 12 月可販售車輛</div><div class="es-sub">巧克力（歸仁＋永康）｜管制表 ${md}</div></div>
-      <div class="av-k"><div><b style="color:#f97316">${t.avail}</b><span>可販售</span></div><div><b>${t.now}</b><span>現車</span></div><div><b style="color:#93c5fd">${t.quota}</b><span>配額</span></div>${t.line?`<div><b style="color:#a78bfa">${t.line}</b><span>LINE已賣</span></div>`:''}${t.hold?`<div><b style="color:#f87171">-${t.hold}</b><span>不出車</span></div>`:''}</div></div>
+      <div class="av-k"><div><b style="color:#f97316">${t.avail}</b><span>可販售</span></div><div><b>${t.now}</b><span>現車</span></div><div><b style="color:#93c5fd">${t.quota}</b><span>配額</span></div>${t.line?`<div><b style="color:#a78bfa">${t.line}</b><span>LINE已賣</span></div>`:''}${t.hold?`<div><b style="color:#f87171">-${t.hold}</b><span>不出車</span></div>`:''}${t.xfer?`<div><b style="color:#34d399">${t.xfer>0?'+':''}${t.xfer}</b><span>調撥</span></div>`:''}</div></div>
     <div class="av-grid">${cards}</div>
-    <div class="es-sub av-foot">可販售＝現車＋配額（已扣掛業代的車；展示車有訂單排隊會扣掉）｜📱＝LINE 即時回報｜🚫＝配額不出車（下一份管制表自動恢復）</div>
+    <div class="es-sub av-foot">可販售＝現車＋配額（已扣掛業代的車；展示車有訂單排隊會扣掉）｜📱＝LINE 即時回報｜🚫＝配額不出車｜🔁＝調撥（🚫🔁 下一份管制表自動恢復）</div>
   </div>`;
 }
 loadAvail();
