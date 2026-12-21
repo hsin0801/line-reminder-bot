@@ -78,6 +78,11 @@ def load_snapshot():
     f = max(files, key=lambda x: (x["name"], x.get("createdTime", "")))
     data = json.loads(download_file(f["id"]).decode("utf-8"))
     data["file"] = f["name"]
+    try:   # 這份管制表彙總放上 Drive 的時間（台北），LINE 回報／不出車／調撥以它為新舊分界
+        ct = datetime.fromisoformat(f["createdTime"].replace("Z", "+00:00")).astimezone(TPE)
+        data["ingested"] = ct.replace(tzinfo=None).isoformat(timespec="seconds")
+    except Exception:
+        pass
     return data
 
 
@@ -141,7 +146,7 @@ def build():
         if e.get("fix"):
             P(n)["fix"] += e["delta"]
             continue
-        fresh = e["ts"][:10] > made          # 管制表日期之後才回報的
+        fresh = e["ts"] > _cutoff(snap)      # 這份管制表進來之後才回報的
         if not fresh:
             if not color or e["delta"] <= 0:
                 continue                      # 沒帶車色的即時回報：以管制表為準
@@ -398,9 +403,14 @@ _HOLD_PAT = re.compile(rf"^(不出車|調出|調入|調撥)(?:(CRV|HRV|FIT|ZRV)(
                        rf"(特仕車?)?({_AV_COLORS})(恢復|取消|[+＋\-－])?(\d{{0,2}})台?)?$")
 
 
+def _cutoff(snap):
+    """管制表新舊分界：彙總檔上傳時間；舊檔沒有就用製表日 17:00"""
+    return snap.get("ingested") or ((snap.get("made") or "") + "T17:00:00")
+
+
 def _holds(snap, both=False):
     """回傳 不出車 {key: 扣幾台}；both=True 時再回傳 調撥 {key: 淨調入台數（負＝調出）}"""
-    made = (snap.get("made") or "") + "T17:00:00"
+    made = _cutoff(snap)
     hold, xfer = {}, {}
     for e in load():
         if e.get("kind") != "hold" or e["ts"] <= made:
