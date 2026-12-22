@@ -242,7 +242,7 @@ AVAIL_HIDE_FROM = "2027-01-01"
 _MODEL_NAME = {"CRV": "CR-V", "ZRV": "ZR-V", "HR-V": "HR-V", "FIT": "FIT", "CIVIC": "CIVIC", "Prelude": "Prelude"}
 
 
-AV_ORDER = [("CRV", "e:HEV S"), ("CRV", "e:HEV P"), ("HR-V", "e:HEV P"), ("FIT", "e:HEV"), ("FIT", "Home"), ("ZRV", "e:HEV")]
+AV_ORDER = [("CRV", "e:HEV S"), ("CRV", "e:HEV P"), ("HR-V", "e:HEV S"), ("HR-V", "e:HEV P"), ("FIT", "e:HEV"), ("FIT", "Home"), ("ZRV", "e:HEV")]
 AV_COLOR_ORDER = ["白", "流星灰", "風尚灰", "黑"]
 AV_MODEL = {"CRV": "CRV", "HRV": "HR-V", "FIT": "FIT", "ZRV": "ZRV"}
 AV_TRIM = {"EHEVS": "e:HEV S", "ES": "e:HEV S", "S": "e:HEV S",
