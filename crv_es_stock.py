@@ -80,7 +80,7 @@ def load_snapshot():
     data["file"] = f["name"]
     try:   # 這份管制表彙總放上 Drive 的時間（台北），LINE 回報／不出車／調撥以它為新舊分界
         ct = datetime.fromisoformat(f["createdTime"].replace("Z", "+00:00")).astimezone(TPE)
-        data["ingested"] = ct.replace(tzinfo=None).isoformat(timespec="seconds")
+        data.setdefault("ingested", ct.replace(tzinfo=None).isoformat(timespec="seconds"))   # 重算檔可自帶原上傳時間
     except Exception:
         pass
     return data
