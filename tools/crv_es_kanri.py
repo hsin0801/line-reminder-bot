@@ -112,6 +112,7 @@ def available(rows, end_main):
     - 特仕車（最前面或到車日欄有「特仕」）獨立一列：車型後加「特仕車」
     - 展示車（車身號碼有「展」）沒配訂單、後面緊接著有排隊訂單（同車型顏色、中間沒空白列、
       沒車也沒配額的訂單）→ 那台展示車扣掉；一般現車/配額不扣；拉到最下面（隔空白列）的訂單不管
+    - 現車與已掛業代的配額互換（12/22）：同車型顏色有空現車、又有掛業代的配額，現車改算配額
     - 可販售＝現車＋配額
     """
     T = {}
@@ -129,7 +130,7 @@ def available(rows, end_main):
         key = (g[0], g[1] + (" 特仕車" if sp else ""), g[2])
         if key not in T:
             T[key] = {"model": key[0], "trim": key[1], "color": key[2], "now": 0, "quota": 0,
-                      "demo_ded": 0, "quota_dates": []}
+                      "demo_ded": 0, "quota_dates": [], "sold_quota": 0, "swap": 0}
             order.append(key)
         t = T[key]
         sold = any(_s(r[j]) for j in (11, 12, 13))
@@ -139,6 +140,8 @@ def available(rows, end_main):
         if sold:
             if not k and not c and not vin and not gap:
                 queue[g] = queue.get(g, 0) + 1
+            if c and not k:      # 配額已掛業代（車還沒到）
+                t["sold_quota"] += 1
             if k or c or vin:
                 od = _d(r[14])
                 sold_rows.append({"rep": _s(r[12]), "model": key[0], "trim": key[1], "color": key[2],
@@ -156,6 +159,14 @@ def available(rows, end_main):
         for key in keys[:n]:
             T[key]["now"] -= 1
             T[key]["demo_ded"] += 1
+    # 宗鑫 12/22：同車型顏色有空的現車、又有已掛業代的配額 → 業代改領現車就零庫存，
+    #   所以把現車移到配額欄（可販售總數不變，只是現車變少、配額變多）
+    for key in order:
+        t = T[key]
+        n = min(t["now"], t.pop("sold_quota"))
+        t["now"] -= n
+        t["quota"] += n
+        t["swap"] = n
     out = []
     for key in order:
         t = T[key]
