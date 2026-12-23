@@ -30,7 +30,7 @@ CONFIG = {
 }
 DEPTS = ["歸仁一課", "歸仁二課", "永康一課", "永康二課", "永康三課"]
 DEPT_TEXT = {"歸一": "歸仁一課", "歸二": "歸仁二課", "一課": "永康一課", "二課": "永康二課", "三課": "永康三課"}
-EXTRA_PEOPLE = {"田炎樹": "歸仁一課"}
+EXTRA_PEOPLE = {}
 FILE_PREFIX = "crv_es_stock_2"          # crv_es_stock_20261211.json
 MANUAL_FILENAME = "crv_es_stock_manual.json"
 COLORS = {"白": "白", "白色": "白", "流星灰": "流星灰", "黑": "黑", "黑色": "黑", "紅": "紅", "紅色": "紅",
