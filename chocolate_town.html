@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>巧克力小鎮</title>
+<meta name="claude:search" content="一個像素風的 2D 小鎮網頁遊戲，歸仁兩個課和永康三個課的業務是小鎮裡走來走去的 Q 版冒險者。點角色可以看等級、經驗值、稱號和本月成績（LLC 完成與結案、下訂、領牌、續保）；續保率達標時有 EXP 加成。歸仁和永康各有一隻魔王，血量等於據點目標台數×1 萬，每台領牌砍 1 萬滴，按開戰看各據點一起打魔王。頁面下方有課和個人的傷害排行榜（傷害＝領牌×1 萬×課達成率）、深淵模式預覽（兩個據點分開算達成率）、歷月紀錄、榮譽榜和兩個據點的每週 MVP。">
+<!--
+  遊戲資料：整頁只讀這一塊。
+  guilds[]：每個課一筆，site 是據點（歸仁／永康），target 是課目標台數，color 是課的代表色（取自業績進度儀表板）。
+  bosses[]：每個據點一隻魔王，hp＝據點目標台數×rules.dmg_per_delivery，target 是據點目標台數。
+  players[].g 是課的 id；llc（LLC 完成）/lc（LLC 結案）/o（下訂）/r（領牌）/rn rf rb（續保已收、首年、首年車體）/rr rfr rbr（三個續保率）。
+  傷害排行榜：課傷害＝課領牌×1 萬×課達成率；個人傷害＝個人領牌×1 萬×所屬課達成率。課達成率＝課領牌÷課目標。
+  魔王血量照領牌原數扣（每台 1 萬）。深淵分數＝砍血×據點達成率（據點領牌÷據點目標），歸仁、永康分開算。
+  history[]：每月結算後加一筆（新月份放最後）。players[].exp 或 level 沒給時，頁面會用 rules 自己算。
+-->
+<script type="application/json" id="guild-data">{
+ "source": "12 月試跑",
+ "today": "2026-12-25",
+ "month": "2026-12",
+ "rules": {
+  "exp": {
+   "llc": 1,
+   "llc_close": 10,
+   "order": 40,
+   "delivery": 60,
+   "renew": 5,
+   "renew_first": 5,
+   "renew_first_body": 5
+  },
+  "exp_per_level": 100,
+  "bonus": {
+   "renew": [
+    [
+     0.8,
+     1.5
+    ]
+   ],
+   "renew_first": [
+    [
+     0.8,
+     3
+    ]
+   ],
+   "renew_first_body": [
+    [
+     0.65,
+     3
+    ],
+    [
+     0.6,
+     2
+    ],
+    [
+     0.55,
+     1.5
+    ]
+   ]
+  },
+  "dmg_per_delivery": 10000
+ },
+ "guilds": [
+  {
+   "id": 1,
+   "name": "歸仁一課",
+   "site": "歸仁",
+   "leader": "林定緯",
+   "color": "#10b981",
+   "target": 17
+  },
+  {
+   "id": 2,
+   "name": "歸仁二課",
+   "site": "歸仁",
+   "leader": "陳星佑",
+   "color": "#eab308",
+   "target": 17
+  },
+  {
+   "id": 3,
+   "name": "永康一課",
+   "site": "永康",
+   "leader": "",
+   "color": "#a855f7",
+   "target": 28
+  },
+  {
+   "id": 4,
+   "name": "永康二課",
+   "site": "永康",
+   "leader": "",
+   "color": "#f472b6",
+   "target": 28
+  },
+  {
+   "id": 5,
+   "name": "永康三課",
+   "site": "永康",
+   "leader": "",
+   "color": "#3b82f6",
+   "target": 28
+  }
+ ],
+ "players": [
+  {
+   "id": 1,
+   "n": "林定緯",
+   "g": 1,
+   "is_leader": true,
+   "llc": 180,
+   "lc": 14,
+   "o": 8,
+   "r": 5,
+   "rn": 33,
+   "rf": 7,
+   "rb": 6,
+   "rr": 0.8049,
+   "rfr": 0.6364,
+   "rbr": 0.5455,
+   "b": [
+    "LLC守護者",
+    "第 3 週 MVP"
+   ],
+   "look": {
+    "hair": 0,
+    "hc": "#2b1d14",
+    "img": "/img/town_p1.webp"
+   }
+  },
+  {
+   "id": 2,
+   "n": "林適緯",
+   "g": 1,
+   "is_leader": false,
+   "llc": 46,
+   "lc": 1,
+   "o": 4,
+   "r": 4,
+   "rn": 31,
+   "rf": 7,
+   "rb": 7,
+   "rr": 0.8158,
+   "rfr": 0.7,
+   "rbr": 0.7778,
+   "b": [
+    "第 1 週 MVP"
+   ],
+   "look": {
+    "hair": 2,
+    "hc": "#2b1d14",
+    "img": "/img/town_p2.webp"
+   }
+  },
+  {
+   "id": 3,
+   "n": "陳建道",
+   "g": 1,
+   "is_leader": false,
+   "llc": 47,
+   "lc": 2,
+   "o": 5,
+   "r": 3,
+   "rn": 6,
+   "rf": 3,
+   "rb": 2,
+   "rr": 0.75,
+   "rfr": 0.6,
+   "rbr": 0.4,
+   "b": [
+    "首刀王",
+    "第 4 週暫時領先"
+   ],
+   "look": {
+    "hair": 1,
+    "hc": "#1f1a17",
+    "img": "/img/town_p3.webp"
+   }
+  },
+  {
+   "id": 4,
+   "n": "陳星佑",
+   "g": 2,
+   "is_leader": true,
+   "llc": 90,
+   "lc": 15,
+   "o": 6,
+   "r": 5,
+   "rn": 34,
+   "rf": 10,
+   "rb": 10,
+   "rr": 0.85,
+   "rfr": 0.7143,
+   "rbr": 0.7143,
+   "b": [
+    "首刀王",
+    "第 1 週 MVP"
+   ],
+   "look": {
+    "hair": 1,
+    "hc": "#3a2516",
+    "img": "/img/town_p4.webp"
+   }
+  },
+  {
+   "id": 5,
+   "n": "張姉瑀",
+   "g": 2,
+   "is_leader": false,
+   "llc": 86,
+   "lc": 13,
+   "o": 5,
+   "r": 3,
+   "rn": 29,
+   "rf": 11,
+   "rb": 10,
+   "rr": 0.8056,
+   "rfr": 0.7857,
+   "rbr": 0.7143,
+   "b": [
+    "第 1 週 MVP"
+   ],
+   "look": {
+    "hair": 2,
+    "hc": "#5a3520",
+    "img": "/img/town_p5.webp"
+   }
+  },
+  {
+   "id": 6,
+   "n": "歐陽文智",
+   "g": 2,
+   "is_leader": false,
+   "llc": 70,
+   "lc": 9,
+   "o": 4,
+   "r": 4,
+   "rn": 6,
+   "rf": 4,
+   "rb": 4,
+   "rr": 0.6,
+   "rfr": 0.5714,
+   "rbr": 0.5714,
+   "b": [
+    "第 1 週 MVP",
+    "第 2 週 MVP"
+   ],
+   "look": {
+    "hair": 3,
+    "hc": "#1f1a17",
+    "img": "/img/town_p6.webp"
+   }
+  },
+  {
+   "id": 7,
+   "n": "蔡明憬",
+   "g": 2,
+   "is_leader": false,
+   "llc": 74,
+   "lc": 4,
+   "o": 2,
+   "r": 1,
+   "rn": 9,
+   "rf": 3,
+   "rb": 3,
+   "rr": 0.8182,
+   "rfr": 0.75,
+   "rbr": 0.75,
+   "b": [],
+   "look": {
+    "hair": 0,
+    "hc": "#4a2e1c",
+    "img": "/img/town_p7.webp"
+   }
+  },
+  {
+   "id": 8,
+   "n": "謝岱宏",
+   "g": 3,
+   "is_leader": false,
+   "llc": 49,
+   "lc": 6,
+   "o": 3,
+   "r": 2,
+   "rn": 41,
+   "rf": 10,
+   "rb": 7,
+   "rr": 0.8542,
+   "rfr": 0.9091,
+   "rbr": 0.7,
+   "b": [
+    "首年續保之星"
+   ],
+   "look": {
+    "hair": 0,
+    "hc": "#3a2516"
+   }
+  },
+  {
+   "id": 9,
+   "n": "林昭吾",
+   "g": 3,
+   "is_leader": false,
+   "llc": 106,
+   "lc": 8,
+   "o": 4,
+   "r": 4,
+   "rn": 22,
+   "rf": 5,
+   "rb": 5,
+   "rr": 0.5946,
+   "rfr": 0.4545,
+   "rbr": 0.4545,
+   "b": [],
+   "look": {
+    "hair": 1,
+    "hc": "#5a3520"
+   }
+  },
+  {
+   "id": 10,
+   "n": "林明昌",
+   "g": 3,
+   "is_leader": false,
+   "llc": 100,
+   "lc": 8,
+   "o": 0,
+   "r": 0,
+   "rn": 10,
+   "rf": 4,
+   "rb": 4,
+   "rr": 0.3846,
+   "rfr": 0.3636,
+   "rbr": 0.3636,
+   "b": [],
+   "look": {
+    "hair": 2,
+    "hc": "#4a2e1c"
+   }
+  },
+  {
+   "id": 11,
+   "n": "陳靖玟",
+   "g": 3,
+   "is_leader": false,
+   "llc": 67,
+   "lc": 8,
+   "o": 6,
+   "r": 6,
+   "rn": 7,
+   "rf": 5,
+   "rb": 5,
+   "rr": 0.875,
+   "rfr": 1.0,
+   "rbr": 1.0,
+   "b": [],
+   "look": {
+    "hair": 3,
+    "hc": "#6b4a2a"
+   }
+  },
+  {
+   "id": 12,
+   "n": "林駿軒",
+   "g": 3,
+   "is_leader": false,
+   "llc": 57,
+   "lc": 1,
+   "o": 2,
+   "r": 2,
+   "rn": 0,
+   "rf": 0,
+   "rb": 0,
+   "rr": 0,
+   "rfr": 0,
+   "rbr": 0,
+   "b": [],
+   "look": {
+    "hair": 0,
+    "hc": "#2b1d14"
+   }
+  },
+  {
+   "id": 13,
+   "n": "洪嘉綺",
+   "g": 4,
+   "is_leader": false,
+   "llc": 64,
+   "lc": 9,
+   "o": 0,
+   "r": 1,
+   "rn": 55,
+   "rf": 9,
+   "rb": 8,
+   "rr": 0.8088,
+   "rfr": 0.5625,
+   "rbr": 0.5,
+   "b": [
+    "續保守護者"
+   ],
+   "look": {
+    "hair": 1,
+    "hc": "#1f1a17"
+   }
+  },
+  {
+   "id": 14,
+   "n": "林祐諄",
+   "g": 4,
+   "is_leader": false,
+   "llc": 0,
+   "lc": 0,
+   "o": 0,
+   "r": 0,
+   "rn": 17,
+   "rf": 3,
+   "rb": 3,
+   "rr": 0.5667,
+   "rfr": 0.5,
+   "rbr": 0.5,
+   "b": [],
+   "look": {
+    "hair": 2,
+    "hc": "#3a2516"
+   }
+  },
+  {
+   "id": 15,
+   "n": "王少佟",
+   "g": 4,
+   "is_leader": false,
+   "llc": 100,
+   "lc": 3,
+   "o": 6,
+   "r": 5,
+   "rn": 12,
+   "rf": 4,
+   "rb": 4,
+   "rr": 0.3871,
+   "rfr": 0.3077,
+   "rbr": 0.3077,
+   "b": [],
+   "look": {
+    "hair": 3,
+    "hc": "#5a3520"
+   }
+  },
+  {
+   "id": 16,
+   "n": "李霽杰",
+   "g": 4,
+   "is_leader": false,
+   "llc": 125,
+   "lc": 7,
+   "o": 12,
+   "r": 9,
+   "rn": 9,
+   "rf": 3,
+   "rb": 3,
+   "rr": 0.6,
+   "rfr": 0.6,
+   "rbr": 0.6,
+   "b": [
+    "第 1 週 MVP"
+   ],
+   "look": {
+    "hair": 0,
+    "hc": "#4a2e1c"
+   }
+  },
+  {
+   "id": 17,
+   "n": "陳冠甫",
+   "g": 4,
+   "is_leader": false,
+   "llc": 46,
+   "lc": 4,
+   "o": 6,
+   "r": 3,
+   "rn": 0,
+   "rf": 0,
+   "rb": 0,
+   "rr": 0,
+   "rfr": 0,
+   "rbr": 0,
+   "b": [],
+   "look": {
+    "hair": 1,
+    "hc": "#6b4a2a"
+   }
+  },
+  {
+   "id": 18,
+   "n": "莊華昇",
+   "g": 4,
+   "is_leader": false,
+   "llc": 52,
+   "lc": 1,
+   "o": 0,
+   "r": 0,
+   "rn": 0,
+   "rf": 0,
+   "rb": 0,
+   "rr": 0,
+   "rfr": 0,
+   "rbr": 0,
+   "b": [],
+   "look": {
+    "hair": 2,
+    "hc": "#2b1d14"
+   }
+  },
+  {
+   "id": 19,
+   "n": "蘇嵩閔",
+   "g": 5,
+   "is_leader": false,
+   "llc": 86,
+   "lc": 8,
+   "o": 10,
+   "r": 10,
+   "rn": 25,
+   "rf": 7,
+   "rb": 6,
+   "rr": 0.8621,
+   "rfr": 0.7,
+   "rbr": 0.6,
+   "b": [
+    "領牌王",
+    "首刀王",
+    "第 2 週 MVP"
+   ],
+   "look": {
+    "hair": 3,
+    "hc": "#1f1a17"
+   }
+  },
+  {
+   "id": 20,
+   "n": "陳建志",
+   "g": 5,
+   "is_leader": false,
+   "llc": 38,
+   "lc": 0,
+   "o": 1,
+   "r": 2,
+   "rn": 34,
+   "rf": 8,
+   "rb": 4,
+   "rr": 0.8718,
+   "rfr": 0.8889,
+   "rbr": 0.5714,
+   "b": [],
+   "look": {
+    "hair": 0,
+    "hc": "#3a2516"
+   }
+  },
+  {
+   "id": 21,
+   "n": "黃湘婷",
+   "g": 5,
+   "is_leader": false,
+   "llc": 100,
+   "lc": 6,
+   "o": 5,
+   "r": 7,
+   "rn": 8,
+   "rf": 6,
+   "rb": 5,
+   "rr": 0.8,
+   "rfr": 1.0,
+   "rbr": 0.8333,
+   "b": [
+    "第 4 週暫時領先"
+   ],
+   "look": {
+    "hair": 1,
+    "hc": "#5a3520"
+   }
+  },
+  {
+   "id": 22,
+   "n": "江念澤",
+   "g": 5,
+   "is_leader": false,
+   "llc": 104,
+   "lc": 8,
+   "o": 7,
+   "r": 6,
+   "rn": 10,
+   "rf": 4,
+   "rb": 4,
+   "rr": 0.4545,
+   "rfr": 0.4,
+   "rbr": 0.4444,
+   "b": [
+    "第 3 週 MVP"
+   ],
+   "look": {
+    "hair": 2,
+    "hc": "#4a2e1c"
+   }
+  },
+  {
+   "id": 23,
+   "n": "王裕維",
+   "g": 5,
+   "is_leader": false,
+   "llc": 84,
+   "lc": 5,
+   "o": 3,
+   "r": 2,
+   "rn": 8,
+   "rf": 3,
+   "rb": 3,
+   "rr": 0.3333,
+   "rfr": 0.4286,
+   "rbr": 0.4286,
+   "b": [],
+   "look": {
+    "hair": 3,
+    "hc": "#6b4a2a"
+   }
+  }
+ ],
+ "history": [
+  {
+   "month": "2026-12",
+   "label": "12 月（試跑，資料到 12/25）",
+   "bosses": [
+    {
+     "site": "歸仁",
+     "name": "歸仁魔王",
+     "hp": 340000,
+     "target": 34,
+     "delivered": 25,
+     "rate": 0.7353,
+     "killed": false,
+     "left": 90000,
+     "total": 183824
+    },
+    {
+     "site": "永康",
+     "name": "永康魔王",
+     "hp": 820000,
+     "target": 82,
+     "delivered": 59,
+     "rate": 0.7195,
+     "killed": false,
+     "left": 230000,
+     "total": 424512
+    }
+   ],
+   "guilds": [
+    {
+     "name": "歸仁一課",
+     "site": "歸仁",
+     "dmg": 120000,
+     "score": 88235
+    },
+    {
+     "name": "歸仁二課",
+     "site": "歸仁",
+     "dmg": 130000,
+     "score": 95588
+    },
+    {
+     "name": "永康一課",
+     "site": "永康",
+     "dmg": 140000,
+     "score": 100732
+    },
+    {
+     "name": "永康二課",
+     "site": "永康",
+     "dmg": 180000,
+     "score": 129512
+    },
+    {
+     "name": "永康三課",
+     "site": "永康",
+     "dmg": 270000,
+     "score": 194268
+    }
+   ],
+   "players": [
+    {
+     "n": "林定緯",
+     "g": "歸仁一課",
+     "dmg": 50000,
+     "score": 36765
+    },
+    {
+     "n": "林適緯",
+     "g": "歸仁一課",
+     "dmg": 40000,
+     "score": 29412
+    },
+    {
+     "n": "陳建道",
+     "g": "歸仁一課",
+     "dmg": 30000,
+     "score": 22059
+    },
+    {
+     "n": "陳星佑",
+     "g": "歸仁二課",
+     "dmg": 50000,
+     "score": 36765
+    },
+    {
+     "n": "張姉瑀",
+     "g": "歸仁二課",
+     "dmg": 30000,
+     "score": 22059
+    },
+    {
+     "n": "歐陽文智",
+     "g": "歸仁二課",
+     "dmg": 40000,
+     "score": 29412
+    },
+    {
+     "n": "蔡明憬",
+     "g": "歸仁二課",
+     "dmg": 10000,
+     "score": 7353
+    },
+    {
+     "n": "謝岱宏",
+     "g": "永康一課",
+     "dmg": 20000,
+     "score": 14390
+    },
+    {
+     "n": "林昭吾",
+     "g": "永康一課",
+     "dmg": 40000,
+     "score": 28780
+    },
+    {
+     "n": "林明昌",
+     "g": "永康一課",
+     "dmg": 0,
+     "score": 0
+    },
+    {
+     "n": "陳靖玟",
+     "g": "永康一課",
+     "dmg": 60000,
+     "score": 43171
+    },
+    {
+     "n": "林駿軒",
+     "g": "永康一課",
+     "dmg": 20000,
+     "score": 14390
+    },
+    {
+     "n": "洪嘉綺",
+     "g": "永康二課",
+     "dmg": 10000,
+     "score": 7195
+    },
+    {
+     "n": "林祐諄",
+     "g": "永康二課",
+     "dmg": 0,
+     "score": 0
+    },
+    {
+     "n": "王少佟",
+     "g": "永康二課",
+     "dmg": 50000,
+     "score": 35976
+    },
+    {
+     "n": "李霽杰",
+     "g": "永康二課",
+     "dmg": 90000,
+     "score": 64756
+    },
+    {
+     "n": "陳冠甫",
+     "g": "永康二課",
+     "dmg": 30000,
+     "score": 21585
+    },
+    {
+     "n": "莊華昇",
+     "g": "永康二課",
+     "dmg": 0,
+     "score": 0
+    },
+    {
+     "n": "蘇嵩閔",
+     "g": "永康三課",
+     "dmg": 100000,
+     "score": 71951
+    },
+    {
+     "n": "陳建志",
+     "g": "永康三課",
+     "dmg": 20000,
+     "score": 14390
+    },
+    {
+     "n": "黃湘婷",
+     "g": "永康三課",
+     "dmg": 70000,
+     "score": 50366
+    },
+    {
+     "n": "江念澤",
+     "g": "永康三課",
+     "dmg": 60000,
+     "score": 43171
+    },
+    {
+     "n": "王裕維",
+     "g": "永康三課",
+     "dmg": 20000,
+     "score": 14390
+    }
+   ]
+  }
+ ],
+ "honors": {
+  "board": [
+   {
+    "title": "LLC守護者",
+    "winner": "林定緯",
+    "detail": "LLC 完成 180＋結案 14×10＝320 分，陳星佑 240 分第二（永康最高李霽杰 195 分）"
+   },
+   {
+    "title": "續保守護者",
+    "winner": "洪嘉綺",
+    "detail": "續保已收 55 件×續保率 80.9%＝44.5 分，謝岱宏 35.0 分第二（歸仁最高陳星佑 28.9 分）"
+   },
+   {
+    "title": "首年續保之星",
+    "winner": "謝岱宏",
+    "detail": "首年續保已收 10 件×90.9%＝9.1 分，張姉瑀 8.6 分第二"
+   },
+   {
+    "title": "領牌王",
+    "winner": "蘇嵩閔",
+    "detail": "輸出 96,429（領牌 10 台×1 萬×永康三課達成率 96.4%），黃湘婷 67,500 第二（歸仁最高陳星佑 38,235）"
+   },
+   {
+    "title": "首刀王",
+    "winner": "陳建道・陳星佑・蘇嵩閔",
+    "detail": "12/1 日報表三人同時出現本月第一張訂單，同分都給"
+   }
+  ],
+  "weekly": [
+   {
+    "site": "歸仁",
+    "week": "第 1 週・12/1–12/7",
+    "winner": "四人並列",
+    "detail": "林適緯、陳星佑、張姉瑀、歐陽文智各 120 EXP"
+   },
+   {
+    "site": "歸仁",
+    "week": "第 2 週・12/8–12/14",
+    "winner": "歐陽文智",
+    "detail": "220 EXP，領牌 3 台"
+   },
+   {
+    "site": "歸仁",
+    "week": "第 3 週・12/15–12/21",
+    "winner": "林定緯",
+    "detail": "280 EXP，下訂 4、領牌 2"
+   },
+   {
+    "site": "歸仁",
+    "week": "第 4 週・12/22 起（進行中）",
+    "winner": "陳建道暫時領先",
+    "detail": "到 12/24 為 180 EXP，張姉瑀 160 緊追"
+   },
+   {
+    "site": "永康",
+    "week": "第 1 週・12/1–12/7",
+    "winner": "李霽杰",
+    "detail": "160 EXP，下訂 4"
+   },
+   {
+    "site": "永康",
+    "week": "第 2 週・12/8–12/14",
+    "winner": "蘇嵩閔",
+    "detail": "380 EXP，下訂 5、領牌 3"
+   },
+   {
+    "site": "永康",
+    "week": "第 3 週・12/15–12/21",
+    "winner": "江念澤",
+    "detail": "440 EXP，下訂 5、領牌 4"
+   },
+   {
+    "site": "永康",
+    "week": "第 4 週・12/22 起（進行中）",
+    "winner": "黃湘婷暫時領先",
+    "detail": "到 12/24 為 420 EXP，李霽杰 240 第二"
+   }
+  ]
+ },
+ "bosses": [
+  {
+   "site": "歸仁",
+   "name": "歸仁魔王",
+   "hp": 340000,
+   "target": 34
+  },
+  {
+   "site": "永康",
+   "name": "永康魔王",
+   "hp": 820000,
+   "target": 82
+  }
+ ]
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf5e6,#15131c);--ink:light-dark(#22202c,#f3eee2);--soft:light-dark(#6a6474,#b7afc4);--card:light-dark(#fffdf7,#211e2c);--line:light-dark(#e7dcc6,#34304a);--gold:#ffc43d;--px:"Press Start 2P",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+p{margin:.4em 0}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+/* top: the town */
+.top{background:#1f3b2d;color:#f6f0dc}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:900;line-height:1.05}
+.sub{color:#cfe3c8;margin-top:8px;max-width:70ch}
+.hud{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 14px}
+.hud button,.roster button{font:inherit;font-weight:900;cursor:pointer;border:3px solid #10180f;border-radius:12px;min-height:44px}
+.hud button{display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--c,#5b4a7a);color:#fff;box-shadow:0 4px 0 #10180f}
+.hud button:active{transform:translateY(3px);box-shadow:0 1px 0 #10180f}
+.hud button[disabled]{opacity:.55;cursor:wait}
+.hud .hp{font-family:var(--px);font-size:11px;background:rgba(0,0,0,.32);padding:5px 7px;border-radius:6px;font-weight:400}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.stage{position:relative;border:4px solid #10180f;border-radius:14px;overflow:hidden;background:#74c25c;box-shadow:0 8px 0 rgba(0,0,0,.3)}
+.view{overflow-x:auto}
+#town{display:block;width:100%;min-width:720px;aspect-ratio:512/320;image-rendering:pixelated;touch-action:manipulation}
+.cap{position:absolute;left:12px;right:12px;bottom:12px;max-width:620px;margin:0 auto;background:rgba(16,14,28,.88);color:#fff;border:2px solid var(--gold);border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center}
+.cap.on{opacity:1}
+.hero{position:absolute;top:12px;right:12px;width:min(300px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#fff8ea;color:#22202c;border:3px solid #10180f;border-radius:14px;padding:12px 14px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.hero[hidden]{display:none}
+.hhd{display:flex;gap:10px;align-items:center}
+.ava{width:84px;height:110px;flex:none;background:#e9f5dc;border-radius:10px;border:2px solid #10180f;display:block;object-fit:contain;padding:4px}
+.mini{width:26px;height:32px;flex:none;display:block;object-fit:contain}
+.rk li>span{display:flex;align-items:center;gap:6px}
+.rk li>span .mini{width:22px;height:26px}
+.hhd small{font-size:13px;color:#6a6474;display:block}
+.hhd h3{font-size:22px;font-weight:900}
+.cls{font-size:14px;font-weight:900}
+.x{margin-left:auto;align-self:flex-start;width:44px;height:44px;border-radius:10px;border:2px solid #10180f;background:#fff;font-size:22px;line-height:1;cursor:pointer;flex:none}
+.lvr{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:#6a6474;margin-top:10px}
+.lvr b{font-family:var(--px);font-size:13px;color:#22202c;font-weight:400}
+.bar{height:12px;background:#e6dcc8;border-radius:99px;overflow:hidden;border:2px solid #10180f;margin-top:5px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb02e,#ffe07a)}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:10px;text-align:center}
+.st div{background:#f3e7cf;border-radius:10px;padding:5px 2px}
+.st b{display:block;font-size:19px;line-height:1.2}
+.st small{font-size:13px;color:#6a6474}
+.bf{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.bf span{font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:8px;background:#e9e2d2;color:#6a6474}
+.bf span.on{background:#1f9d55;color:#fff}
+.bf span.on::before{content:"▲ "}
+.roster em{font-style:normal;font-size:11px;font-weight:900;color:#1f7a45}
+.dm{font-size:14px;margin:9px 0 0}
+.gsw{width:58px;height:58px;flex:none;border-radius:12px;border:3px solid #10180f;display:grid;place-items:center;color:#fff;font-size:26px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.gml{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
+.gml button{width:100%;display:flex;align-items:center;gap:8px;font:inherit;font-size:14px;text-align:left;background:#f3e7cf;color:#22202c;border:2px solid #10180f;border-radius:10px;padding:4px 8px;min-height:44px;cursor:pointer}
+.gml button:hover{background:#ffe9a8}
+.gml button span{flex:1;min-width:0}
+.gml button small{display:block;color:#6a6474;font-size:12px}
+.gml b{font-family:var(--px);font-size:10px;font-weight:400}
+.roster button.gb{background:var(--c);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.bd{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.bd span{font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gold);color:#3a2a00}
+.roster{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.roster button{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#f6f0dc;color:#22202c;font-size:15px}
+.roster button[aria-pressed=true]{background:var(--gold)}
+.roster i{width:12px;height:12px;border-radius:3px;border:2px solid #10180f;flex:none}
+.roster b{font-family:var(--px);font-size:10px;font-weight:400}
+.hint{color:#cfe3c8;font-size:14px;margin-top:12px}
+/* honor */
+.honor{background:#24204a;color:#fff8ef}
+h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
+.honor .lead{color:#d9d2f0}
+.hboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:20px}
+.hb{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:16px}
+.hb h3{font-size:15px;color:var(--gold);margin-bottom:6px}
+.hb p{font-size:20px;font-weight:900;margin:0}
+.hb small{color:#d9d2f0;font-size:14px}
+.wkh{font-size:20px;margin-top:30px}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:12px}
+.wk{background:#fff8ef;color:#24204a;border-radius:16px;padding:14px 16px;border:3px solid #10180f}
+.wk h3{font-size:14px;color:#6a6474}
+.wk p{font-size:20px;font-weight:900;margin:2px 0}
+.wk small{font-size:14px;color:#6a6474}
+.note{font-size:13px;color:#d9d2f0;margin-top:14px}
+/* damage board */
+.dmg{background:#3a2140;color:#fff6ef}
+.dmg .lead{color:#e8d6ec}
+.bhp{margin-top:14px;max-width:760px}
+.bhp .bar{height:18px;background:#2a1530;border-color:#10070f}
+.bhp .bar i{background:linear-gradient(90deg,#ff5a5a,#ff9a5a)}
+.bhp p{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:900;margin:0 0 4px}
+.bhp p span:last-child{font-family:var(--px);font-size:12px;font-weight:400;align-self:center}
+.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:22px}
+.rk>div{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.16);border-radius:16px;padding:14px 16px}
+.rk h3{font-size:17px;color:var(--gold);margin-bottom:8px}
+.rk ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rk li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.rk li>b{font-family:var(--px);font-size:12px;font-weight:400;color:#e8d6ec}
+.rk li>span{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk li>em{font-style:normal;font-family:var(--px);font-size:11px}
+.rk li>i{grid-column:2/4;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.rk li>i>u{display:block;height:100%;background:var(--c)}
+.rk small{color:#e8d6ec;font-weight:400;font-size:13px}
+.aby{margin-top:26px;background:#1a0f22;border:2px dashed #8f6aa6;border-radius:16px;padding:16px}
+.aby h3{font-size:20px;color:#d9b8ff}
+.aby .tag{display:inline-block;font-size:13px;font-weight:900;padding:2px 9px;border-radius:99px;background:#5a4466;color:#fff;margin-left:8px;vertical-align:middle}
+.aby .tag.open{background:#c0392b}
+.aby>p{color:#e8d6ec;margin:6px 0 0}
+.aby .big{font-size:18px;font-weight:900;color:#fff}
+.aby .rk{margin-top:14px}
+.aby .rk>div{background:rgba(255,255,255,.04)}
+/* history */
+.hist{background:#1d1630;color:#f3ecff}
+.hist .lead{color:#d6cbec}
+.hm{border-top:3px solid #8f6aa6;padding-top:14px;margin-top:18px}
+.hm>h3{font-size:20px;color:#d9b8ff}
+.hm>p{color:#e2d8f3;margin:6px 0 0}
+.hm b{color:#fff}
+.hist .rk h3{color:var(--gold)}
+.hist .rk small,.hist .rk li>b{color:#d6cbec}
+/* notes */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 28px}
+.notes div{border-top:3px solid var(--gold);padding-top:10px}
+.notes h3{font-size:17px;margin-bottom:4px}
+.notes p{color:var(--soft);font-size:15px}
+</style>
+</head>
+<body>
+
+<section class="band top">
+<div class="in">
+<h1>巧克力小鎮</h1>
+<p class="sub" id="sub">12 月試跑</p>
+<div class="hud" id="hud"></div>
+<div class="stage">
+ <div class="view"><canvas id="town" role="img" aria-label="像素小鎮：中間是歸仁據點和永康據點兩棟房子，左邊是歸仁兩個課的公會，右邊是永康三個課的公會，下方魔王競技場有歸仁魔王和永康魔王，冒險者在路上走動"></canvas></div>
+ <aside class="hero" id="hero" hidden aria-live="polite"></aside>
+ <div class="cap" id="cap" aria-live="polite"></div>
+</div>
+<div class="roster" id="roster" aria-label="冒險者名冊"></div>
+<p class="hint">點小鎮裡的角色或上面的名字看能力值，點各課的小屋看整課的成績，點中間的歸仁據點、永康據點看整個據點的成績。點魔王或「歸仁開戰」「永康開戰」看各據點一起打自己的魔王，點兩棟據點中間的告示板看榮譽榜。</p>
+</div>
+</section>
+
+<section class="band dmg" id="dmg">
+<div class="in">
+<h2>討伐魔王</h2>
+<p class="lead" id="dlead"></p>
+<div id="bhps"></div>
+<div class="rk">
+ <div><h3>課的傷害排行榜</h3><ol id="rkg"></ol></div>
+ <div><h3>個人傷害排行榜</h3><ol id="rkp"></ol></div>
+</div>
+<div class="aby" id="aby">
+ <h3>深淵模式<span class="tag" id="abytag">未開啟</span></h3>
+ <p id="abyhow"></p>
+ <p class="big" id="abytot"></p>
+ <div class="rk">
+  <div><h3>課的深淵分數</h3><ol id="abyg"></ol></div>
+  <div><h3>個人深淵分數</h3><ol id="abyp"></ol></div>
+ </div>
+</div>
+</div>
+</section>
+
+<section class="band hist" id="histw">
+<div class="in">
+<h2>歷月紀錄</h2>
+<p class="lead">每月結算的輸出分數（砍血×據點達成率，歸仁、永康分開算）會留在這裡，新的月份排在最上面。</p>
+<div id="hist"></div>
+</div>
+</section>
+
+<section class="band honor" id="honor">
+<div class="in">
+<h2>榮譽榜</h2>
+<p class="lead">每個稱號頒給分數最高的人，同分都給。</p>
+<div class="hboard" id="hboard"></div>
+<h3 class="wkh">每週 MVP</h3>
+<div class="weeks" id="weeks"></div>
+<p class="note">每週 MVP 歸仁、永康各選一位。一週以週二到隔週一計算，因為日報表把週末和週一合在同一份。週 EXP 只算下訂和領牌；LLC 結案和續保是月累計，只算進月 EXP。</p>
+</div>
+</section>
+
+<section class="band">
+<div class="in notes">
+<div><h3>怎麼算</h3><p>EXP＝LLC 完成×1＋LLC 結案×10＋下訂×40＋領牌×60＋續保已收×5＋首年續保×5＋首年車體續保×5。三個續保項目疊加：一件首年車體續保會同時算在續保已收和首年續保裡。續保有加成，各乘在自己那一項：續保率大於 80% 續保已收 EXP ×1.5；首年續保率大於 80% 首年續保 EXP ×3；首年車體續保率大於 55% ×1.5、大於 60% ×2、大於 65% ×3，只取最高一級。每 100 EXP 升一級，Lv5 起背上多一把鑰匙劍，課長頭上有皇冠。稱號由兩個據點一起比，同分都給。</p></div>
+<div><h3>魔王</h3><p>歸仁、永康各一隻魔王。歸仁魔王血量 340,000（目標 34 台），永康魔王 820,000（目標 82 台），每領牌一台砍自己據點的魔王 10,000 滴血。排行榜的傷害另外乘上課達成率：課傷害＝課領牌×1 萬×課達成率，個人傷害＝個人領牌×1 萬×所屬課的達成率；課達成率＝課領牌÷課目標（歸仁每課 17 台，永康每課 28 台）。魔王血量歸零後，那個據點開啟深淵模式：深淵分數＝本月砍血×據點達成率（據點領牌÷據點目標），兩個據點分開算。每月的輸出分數會記在歷月紀錄。</p></div>
+<div><h3>資料</h3><p>下訂、領牌：歸仁、永康日報表到 12/24，用月累訂單數，退訂已經扣在裡面。LLC 完成：歸仁用 LLC 完成率報表 12/25；永康用 8M22 永康 LLC 進度表 12/26（保有客扣掉尚未跟進）。LLC 結案：8N0 事件滿意度評價明細表 12/25 23:51 印表，12 月啟動、狀態為結案，依 LLC 擔當者和部門算。續保：歸仁續保進度表、永康續保進度表的 115.12 分頁，續保率用已收÷母數。永康黃俊穎 12 月各項都是 0，先不列。試乘 12 月日報表沒有更新，先不計分。</p></div>
+</div>
+</section>
+
+<script>
+{
+/* ---------- data ---------- */
+const D=JSON.parse(document.getElementById('guild-data').textContent);
+const E=D.rules.exp,EPL=D.rules.exp_per_level||100,XB=D.rules.bonus||{};
+const mul=(rate,t)=>{for(const [th,x] of [...(t||[])].sort((a,b)=>b[0]-a[0]))if(rate>th)return x;return 1};
+const pct=v=>`${(v*100).toFixed(1)}%`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number(v)||0;
+const clsOf=lv=>lv>=50?'傳說冒險者':lv>=35?'白金冒險者':lv>=20?'金級冒險者':lv>=10?'銀級冒險者':lv>=5?'銅級冒險者':'見習冒險者';
+const COL={1:'#10b981',2:'#eab308',3:'#a855f7',4:'#f472b6',5:'#3b82f6'};
+const G=D.guilds.map(g=>({...g,site:g.site||'',short:(String(g.name).match(/[一二三四五]/)||['?'])[0],color:/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:COL[g.id]||'#5b4a7a'}));
+const M=D.players.map(p=>{
+ const m={id:p.id,name:p.n??p.name,guild:num(p.g??p.guild),leader:!!p.is_leader,llc:num(p.llc),lc:num(p.lc),o:num(p.o),r:num(p.r),rn:num(p.rn),rf:num(p.rf),rb:num(p.rb),rr:num(p.rr),rfr:num(p.rfr),rbr:num(p.rbr),titles:p.b??p.titles??[],look:p.look||{}};
+ m.xr=mul(m.rr,XB.renew);m.xf=mul(m.rfr,XB.renew_first);m.xb=mul(m.rbr,XB.renew_first_body);m.buffs=(m.xr>1)+(m.xf>1)+(m.xb>1);
+ m.exp=p.exp!=null?num(p.exp):m.llc*num(E.llc)+m.lc*num(E.llc_close)+m.o*num(E.order)+m.r*num(E.delivery)+Math.round(m.rn*num(E.renew)*m.xr)+Math.round(m.rf*num(E.renew_first)*m.xf)+Math.round(m.rb*num(E.renew_first_body)*m.xb);
+ m.lv=p.level!=null?num(p.level):Math.floor(Math.max(m.exp,0)/EPL)+1;
+ const g=G.find(x=>x.id===m.guild);m.col=g?g.color:'#5b4a7a';m.site=g?g.site:'';
+ m.hc=/^#[0-9a-f]{6}$/i.test(m.look.hc||'')?m.look.hc:'#2b1d14';m.img=/^avatars\/[\w.-]+\.(webp|png)$/.test(m.look.img||'')?m.look.img:'';m.hs=num(m.look.hair)%4;
+ return m});
+M.sort((a,b)=>b.exp-a.exp);M.forEach((m,i)=>m.rank=i+1);
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const gOf=id=>G.find(g=>g.id===id)||{name:'',color:'#5b4a7a',short:'?',site:'',rate:0};
+const DPD=num(D.rules.dmg_per_delivery)||10000;
+M.forEach(m=>m.dmg=m.r*DPD);
+G.forEach(g=>{const ms=M.filter(m=>m.guild===g.id);g.r=ms.reduce((s,m)=>s+m.r,0);g.dmg=g.r*DPD;g.n=ms.length;g.rate=g.r/Math.max(num(g.target),1);g.score=g.dmg*g.rate});
+M.forEach(m=>{m.rate=gOf(m.guild).rate||0;m.score=m.dmg*m.rate});
+const BS=(D.bosses||[]).map(b=>{const ms=M.filter(m=>m.site===b.site),o={site:b.site,name:b.name||b.site+'魔王',hp:num(b.hp)};o.target=num(b.target)||Math.round(o.hp/DPD);o.r=ms.reduce((s,m)=>s+m.r,0);o.dmg=o.r*DPD;o.left=b.left!=null?num(b.left):Math.max(o.hp-o.dmg,0);o.rate=o.r/Math.max(o.target,1);o.dead=o.left<=0&&o.hp>0;return o});
+const bOf=s=>BS.find(b=>b.site===s)||{rate:0,name:'魔王',hp:0,left:0,site:s};
+const need=hp=>Math.ceil(hp/DPD);
+const md=String(D.today||'').split('-');
+document.getElementById('sub').textContent=`${D.source||''}・資料到 ${+md[1]}/${+md[2]}・`+BS.map(b=>`${b.name}剩 ${fmt(b.left)} 滴血（再領牌 ${need(b.left)} 台）`).join('・');
+/* ---------- Q版頭像（和公會大廳同一套） ---------- */
+const QH=[
+ 'M30 52c0-22 16-34 30-34s30 12 30 34c-6-10-16-14-30-14s-24 4-30 14z',
+ 'M28 56c-2-26 14-40 32-40s34 14 32 40l-6-8c-4-8-14-12-26-12s-22 4-26 12z',
+ 'M30 54c0-24 14-36 30-36s30 12 30 36c-4-6-8-9-12-10l-2-8-6 8c-4-1-7-1-10-1s-8 1-12 3l-4-8-4 9c-4 2-7 4-10 7z',
+ 'M32 50c2-20 14-30 28-30 16 0 28 10 28 30-10-4-18-12-22-18-6 8-18 14-34 18z'];
+function qsvg(m,cls){
+ const c=m.col,sword=m.lv>=5,gl=gOf(m.guild).short||'?';
+ return `<svg class="${cls||''}" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(m.name)}的Q版頭像">
+ <ellipse cx="60" cy="132" rx="34" ry="6" fill="rgba(0,0,0,.15)"/>
+ <path d="M36 128v-34c0-12 10-20 24-20s24 8 24 20v34z" fill="${c}"/>
+ <path d="M60 74c14 0 24 8 24 20v34H70V96c0-10-4-18-10-22z" fill="rgba(0,0,0,.15)"/>
+ <circle cx="60" cy="100" r="8" fill="#ffc43d" stroke="#fff" stroke-width="2"/>
+ <text x="60" y="104" font-size="10" text-anchor="middle" font-weight="900" fill="#3a2a00">${gl}</text>
+ <circle cx="60" cy="50" r="30" fill="#ffd9b8"/>
+ <path d="M84 40a30 30 0 0 1-10 36 30 30 0 0 0 10-36z" fill="#f2c29c"/>
+ <path d="${QH[m.hs]}" fill="${m.hc}"/>
+ <ellipse cx="49" cy="54" rx="3.6" ry="4.6" fill="#2a1f2e"/><ellipse cx="71" cy="54" rx="3.6" ry="4.6" fill="#2a1f2e"/>
+ <circle cx="50.2" cy="52.4" r="1.3" fill="#fff"/><circle cx="72.2" cy="52.4" r="1.3" fill="#fff"/>
+ <ellipse cx="42" cy="63" rx="5" ry="3" fill="#ff9a9a" opacity=".6"/><ellipse cx="78" cy="63" rx="5" ry="3" fill="#ff9a9a" opacity=".6"/>
+ <path d="M54 64q6 5 12 0" stroke="#7a3b2e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+ ${m.leader?'<path d="M44 22l6 8 10-12 10 12 6-8 2 14H42z" fill="#ffc43d" stroke="#b8860b" stroke-width="1.5"/>':''}
+ ${sword?'<g transform="rotate(-25 96 100)"><rect x="93" y="58" width="7" height="40" rx="2" fill="#dfe6ee"/><rect x="96" y="60" width="2" height="34" fill="#fff"/><path d="M93 66h-4v4h4zm0 8h-5v4h5z" fill="#c9d3de"/><circle cx="96.5" cy="106" r="7" fill="none" stroke="#ffc43d" stroke-width="4"/><rect x="86" y="96" width="21" height="4" rx="2" fill="#b8860b"/></g>':''}
+ <circle cx="${sword?88:84}" cy="104" r="6" fill="#ffd9b8"/>
+ </svg>`}
+/* damage board */
+const rankList=(rows,max)=>rows.map((r,i,a)=>{const k=i&&a[i-1].v===r.v?a.findIndex(x=>x.v===r.v)+1:i+1;return `<li style="--c:${r.c}"><b>${k}</b><span>${r.a||''}${esc(r.t)}${r.s?` <small>${esc(r.s)}</small>`:''}</span><em>${fmt(r.v)}</em><i><u style="width:${max?r.v/max*100:0}%"></u></i></li>`}).join('');
+document.getElementById('dlead').textContent=`歸仁、永康各打自己的魔王，每領牌一台砍 ${fmt(DPD)} 滴血。排行榜的傷害＝領牌台數×${fmt(DPD)}×課達成率（課領牌÷課目標）。12 月`+BS.map(b=>`${b.site}領牌 ${b.r} 台`).join('、')+'。';
+document.getElementById('bhps').innerHTML=BS.map(b=>{const f=b.left/Math.max(b.hp,1);return `<div class="bhp"><p><span>${esc(b.dead?b.name+'已被討伐！':b.name+'　還差 '+need(b.left)+' 台')}</span><span>${fmt(b.left)} / ${fmt(b.hp)}</span></p><div class="bar" role="img" aria-label="${esc(b.name)}剩 ${Math.round(f*100)}% 血量"><i style="width:${f*100}%"></i></div></div>`}).join('');
+const GR=[...G].sort((a,b)=>b.score-a.score),PR=[...M].sort((a,b)=>b.score-a.score||b.exp-a.exp);
+document.getElementById('rkg').innerHTML=rankList(GR.map(g=>({t:g.name,s:`領牌 ${g.r} 台÷目標 ${num(g.target)} 台＝${pct(g.rate)}`,v:Math.round(g.score),c:g.color})),GR[0]?.score);
+document.getElementById('rkp').innerHTML=rankList(PR.map(m=>({a:avaH(m,'mini'),t:m.name,s:`${gOf(m.guild).name}・領牌 ${m.r} 台×${pct(m.rate)}`,v:Math.round(m.score),c:m.col})),PR[0]?.score);
+M.forEach(m=>{m.drank=PR.findIndex(x=>Math.round(x.score)===Math.round(m.score))+1});
+/* abyss */
+G.forEach(g=>{g.aby=g.dmg*bOf(g.site).rate});
+M.forEach(m=>{m.aby=m.dmg*bOf(m.site).rate});
+const ABY=BS.filter(b=>b.dead);
+document.getElementById('abytag').textContent=ABY.length?ABY.map(b=>b.site).join('、')+'已開啟':'未開啟';document.getElementById('abytag').classList.toggle('open',ABY.length>0);
+document.getElementById('abyhow').textContent=(ABY.length&&ABY.length===BS.length?'兩隻魔王都已被打倒，深淵開啟！':`哪個據點的魔王血量歸零，那個據點的深淵就開啟${ABY.length?`（${ABY.map(b=>b.site).join('、')}已開啟）`:''}，下面是用目前成績算的預覽。`)+'深淵分數＝本月全部砍血×據點達成率，兩個據點分開算：'+BS.map(b=>`${b.site}領牌 ${b.r} 台÷${b.target} 台＝${pct(b.rate)}`).join('，')+'。';
+document.getElementById('abytot').textContent=BS.map(b=>`${b.site}總輸出 ${fmt(b.dmg)}×${pct(b.rate)}＝${fmt(b.dmg*b.rate)} 分`).join('　');
+const AG=[...G].sort((a,b)=>b.aby-a.aby),AP=[...M].sort((a,b)=>b.aby-a.aby||b.exp-a.exp);
+document.getElementById('abyg').innerHTML=rankList(AG.map(g=>({t:g.name,s:`${fmt(g.dmg)} × ${pct(bOf(g.site).rate)}`,v:Math.round(g.aby),c:g.color})),AG[0]?.aby);
+document.getElementById('abyp').innerHTML=rankList(AP.map(m=>({t:m.name,s:`${m.site}・${fmt(m.dmg)} × ${pct(bOf(m.site).rate)}`,v:Math.round(m.aby),c:m.col})),AP[0]?.aby);
+
+/* history */
+const HI=[...(D.history||[])].sort((a,b)=>String(b.month).localeCompare(String(a.month)));
+document.getElementById('hist').innerHTML=HI.length?HI.map(h=>{const ps=[...(h.players||[])].sort((a,b)=>num(b.score)-num(a.score)),gs=[...(h.guilds||[])].sort((a,b)=>num(b.score)-num(a.score));
+ const gc=n=>(G.find(g=>g.name===n||g.name.replace('公會','')===n)||{color:'#8f6aa6'}).color;
+ const hb=h.bosses||[{name:h.boss,killed:h.killed,left:h.left,delivered:h.delivered,target:h.target,rate:h.rate,total:h.total}];
+ return `<div class="hm"><h3>${esc(h.label||h.month)}</h3><p>${hb.map(b=>`${esc(b.name||'')}${b.killed?'：討伐成功，深淵開啟':`：未討伐，剩 ${fmt(num(b.left))} 滴血`}・領牌 ${num(b.delivered)} 台÷目標 ${num(b.target)} 台＝達成率 ${pct(num(b.rate))}・總輸出 <b>${fmt(num(b.total))}</b> 分`).join('<br>')}</p>
+ <div class="rk"><div><h3>課</h3><ol>${rankList(gs.map(g=>({t:g.name,s:`砍血 ${fmt(num(g.dmg))}`,v:num(g.score),c:gc(g.name)})),num(gs[0]?.score))}</ol></div>
+ <div><h3>個人</h3><ol>${rankList(ps.map(x=>({t:x.n,s:`${x.g||''}・砍血 ${fmt(num(x.dmg))}`,v:num(x.score),c:gc(x.g)})),num(ps[0]?.score))}</ol></div></div></div>`}).join(''):'<p>還沒有紀錄。</p>';
+
+/* ---------- canvas ---------- */
+const W=512,H=320,S=3;
+const cv=document.getElementById('town');cv.width=W*S;cv.height=H*S;
+const cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+const pen=(c,s)=>(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x)*s,Math.round(y)*s,Math.round(w)*s,Math.round(h)*s)};
+const P=pen(cx,S);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const OL='#2a1f2e',SK='#ffd7b0',WOOD='#3a2a22';
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+const ell=(p,cxx,cyy,rx,ry,fn)=>{for(let y=Math.floor(cyy-ry);y<=cyy+ry;y++){for(let x=Math.floor(cxx-rx);x<=cxx+rx;x++){const d=((x+.5-cxx)/rx)**2+((y+.5-cyy)/ry)**2;if(d<=1)p(x,y,1,1,fn(x,y,d))}}};
+const label=(c,t,x,y,size,fill,stroke)=>{c.font=`900 ${size*S}px "Noto Sans TC","PingFang TC",sans-serif`;c.textAlign='center';c.textBaseline='middle';if(stroke){c.lineJoin='round';c.lineWidth=S*1.6;c.strokeStyle=stroke;c.strokeText(t,x*S,y*S)}c.fillStyle=fill;c.fillText(t,x*S,y*S)};
+
+const bg=document.createElement('canvas');bg.width=W*S;bg.height=H*S;
+const shade=(h,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');
+function house(b,p,x,y,w,h,roof,roof2,wall,text){
+ const rh=Math.round(h*.42);
+ for(let i=0;i<rh;i++){const ins=Math.round((rh-1-i)/rh*w*.2);p(x+ins,y+i,w-2*ins,1,i===0||i===rh-1?OL:(i%4===0?roof2:roof));p(x+ins,y+i,1,1,OL);p(x+w-ins-1,y+i,1,1,OL)}
+ p(x+4,y+rh,w-8,h-rh,WOOD);p(x+5,y+rh,w-10,h-rh-1,wall);p(x+5,y+rh,w-10,2,'rgba(0,0,0,.18)');
+ const dx=x+w/2-7;p(dx-1,y+h-19,16,19,WOOD);p(dx,y+h-18,14,18,'#7a4b2a');p(dx+2,y+h-16,4,14,'#8d5a33');p(dx+10,y+h-10,2,2,'#ffc43d');
+ for(const wx of (w>=76?[x+12,x+w-26]:[])){const wy=y+rh+10;p(wx,wy,14,11,WOOD);p(wx+1,wy+1,12,9,'#a8dcf4');p(wx+1,wy+5,12,1,WOOD);p(wx+7,wy+1,1,9,WOOD);p(wx+2,wy+2,3,2,'#e6f6ff')}
+ const sw=text.length*9+10,sx=Math.round(x+w/2-sw/2),sy=y+rh-7;p(sx-1,sy-1,sw+2,14,WOOD);p(sx,sy,sw,12,'#f6e3b4');label(b,text,x+w/2,sy+6.5,8,WOOD);
+}
+function flag(b,p,px,py,col,t,left){p(px,py,2,36,'#5a3a24');p(px-1,py-2,4,3,'#ffc43d');const fx=left?px-14:px+2;p(fx,py+2,14,11,OL);p(fx+1,py+3,12,9,col);label(b,t,fx+7,py+7.5,7,'#fff')}
+function tree(p,x,y){p(x-2,y-3,4,8,'#6b4527');p(x-1,y-3,1,8,'#86592f');for(let j=-18;j<=0;j++)for(let i=-10;i<=10;i++){const d=(i/10)**2+((j+8)/9.5)**2;if(d>1)continue;p(x+i,y+j-3,1,1,d>.8?'#24572c':(i<-2&&j<-11)?'#5fb260':(i>3&&j>-6)?'#2f7338':'#3f8e46')}}
+const SITEB=[{site:'歸仁',x:176,y:16,w:78,h:88,roof:'#8a4f2c',flag:'#10b981'},{site:'永康',x:258,y:16,w:78,h:88,roof:'#5e3a22',flag:'#a855f7'}];
+function buildBg(){
+ seed=7;const b=bg.getContext('2d');const p=pen(b,S);
+ p(0,0,W,H,'#74c25c');
+ for(let i=0;i<1100;i++){const x=rnd()*W|0,y=rnd()*H|0;p(x,y,1,2,rnd()<.5?'#63ae4d':'#8bd36d')}
+ for(let i=0;i<140;i++){const x=rnd()*W|0,y=rnd()*H|0,c=['#fff7e0','#ffd84d','#ff8fb3','#c8a6ff'][rnd()*4|0];p(x,y,1,1,c);p(x-1,y+1,3,1,c);p(x,y+2,1,1,'#3f8e46')}
+ // roads
+ p(0,123,W,74,'#b8955c');p(0,124,W,72,'#dcbf86');p(243,100,26,24,'#b8955c');p(244,100,24,26,'#dcbf86');p(243,196,26,32,'#b8955c');p(244,195,24,33,'#dcbf86');
+ for(let i=0;i<260;i++){const x=rnd()*W|0,y=124+rnd()*72|0;p(x,y,2,1,rnd()<.5?'#c9a86d':'#ead3a0')}
+ // arena
+ ell(p,256,268,124,46,(x,y,d)=>d>.86?(d>.93?'#5f584d':'#857d6f'):(d>.24&&d<.3)?'#9b9384':(((x>>3)+(y>>2))&1?'#c4bdaf':'#b5ae9f'));
+ label(b,'魔王競技場',256,234,7,'#5f584d');
+ // fountain
+ ell(p,256,156,20,9,(x,y,d)=>d>.62?(d>.82?'#6d675d':'#a39c8f'):'#5ab4e6');p(253,141,6,14,'#8f897d');p(254,141,2,14,'#bdb6a8');p(250,140,12,3,'#8f897d');
+ // buildings
+ for(const s of SITEB){house(b,p,s.x,s.y,s.w,s.h,s.roof,shade(s.roof,.75),'#f2e0b8',s.site+'據點');const fx=s.x+s.w/2;p(fx-1,s.y-12,2,13,'#5a3a24');p(fx+1,s.y-12,10,7,OL);p(fx+2,s.y-11,8,5,s.flag)}
+ for(const [s,x0,x1] of [['歸仁',6,170],['永康',342,506]]){const gs=G.filter(g=>g.site===s);if(!gs.length)continue;const w=Math.floor((x1-x0)/gs.length);gs.forEach((g,i)=>house(b,p,x0+i*w+1,40,w-2,72,g.color,shade(g.color,.75),'#f4e6c8',g.name));p((x0+x1)/2-22,18,44,15,WOOD);p((x0+x1)/2-21,19,42,13,'#f6e3b4');label(b,s,(x0+x1)/2,25.5,9,WOOD)}
+ // notice board
+ p(244,122,2,14,'#5a3a24');p(266,122,2,14,'#5a3a24');p(240,108,32,18,WOOD);p(241,109,30,16,'#a8743e');p(242,110,28,3,'#8c5c2f');label(b,'榮譽榜',256,118,7,'#fff3c2');p(254,104,4,4,'#ffc43d');p(255,103,2,6,'#ffc43d');p(253,105,6,2,'#ffc43d');
+ // torches
+ for(const [x,y] of TORCH){p(x-1,y-12,3,13,'#5a3a24');p(x-3,y-14,7,3,OL);p(x-2,y-14,5,2,'#8f897d')}
+ for(const [x,y] of [[30,232],[78,282],[22,312],[112,314],[482,232],[436,282],[492,312],[402,314],[12,124+80],[500,206]])tree(p,x,y);
+}
+const TORCH=[[150,248],[362,248],[166,304],[346,304]];
+
+function avaH(m,cls){return m.img?`<img class="${cls}" src="${m.img}" alt="${esc(m.name)}的Q版頭像" decoding="async">`:qsvg(m,cls)}
+const QIMG={};
+M.forEach(m=>{try{const im=new Image();im.onload=()=>{im.ok=true};im.src=m.img||('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qsvg(m)));QIMG[m.id]=im}catch(e){}});
+const QHT=30;
+function qhero(m,fx,fy,t,dir,walk){
+ const im=QIMG[m.id];
+ if(!im||!im.ok||!im.naturalWidth){hero(P,m,fx,fy,t,dir,walk);return}
+ const QW=Math.round(QHT*im.naturalWidth/im.naturalHeight),bob=walk&&!RM?(Math.floor(t*7)%2):0,x=Math.round(fx-QW/2)*S,y=Math.round(fy-QHT+1-bob)*S;
+ cx.imageSmoothingEnabled=true;
+ if(dir===2){cx.save();cx.translate(x+QW*S,y);cx.scale(-1,1);cx.drawImage(im,0,0,QW*S,QHT*S);cx.restore()}
+ else cx.drawImage(im,x,y,QW*S,QHT*S);
+ cx.imageSmoothingEnabled=false;
+}
+
+/* ---------- sprites ---------- */
+function hero(p,m,fx,fy,t,dir,walk){
+ const ph=walk?Math.floor(t*7)%2:-1,x=Math.round(fx)-6,y=Math.round(fy)-17,hc=m.hc,hs=m.hs;
+ p(x+2,y+16,8,2,'rgba(0,0,0,.25)');
+ p(x+4,y+14,2,ph===0?2:3,'#33283a');p(x+6,y+14,2,ph===1?2:3,'#33283a');
+ p(x+3,y+9,6,6,OL);p(x+4,y+10,4,4,m.col);p(x+4,y+12,4,1,'#ffc43d');if(dir!==1)p(x+5,y+10,2,1,'#fff3c2');
+ p(x+2,y+10,1,2,m.col);p(x+9,y+10,1,2,m.col);p(x+2,y+12,1,1,SK);p(x+9,y+12,1,1,SK);
+ p(x+1,y,10,10,OL);p(x+2,y+1,8,8,SK);
+ if(dir===1){p(x+1,y,10,9,hc);if(hs===2)p(x+2,y+9,8,3,hc)}
+ else{
+  p(x+1,y,10,3,hc);
+  if(hs===0){p(x+1,y+3,1,3,hc);p(x+10,y+3,1,3,hc);p(x+2,y+3,2,1,hc)}
+  if(hs===1){p(x+2,y-1,2,1,hc);p(x+5,y-2,2,2,hc);p(x+8,y-1,2,1,hc);p(x+1,y+3,1,2,hc);p(x+10,y+3,1,2,hc);p(x+4,y+3,1,1,hc);p(x+7,y+3,1,1,hc)}
+  if(hs===2){p(x+1,y+3,2,8,hc);p(x+9,y+3,2,8,hc);p(x+3,y+3,3,1,hc)}
+  if(hs===3){p(x+1,y+3,6,1,hc);p(x+1,y+4,3,1,hc);p(x+10,y+3,1,3,hc)}
+  if(dir===0){p(x+4,y+5,1,2,OL);p(x+7,y+5,1,2,OL);p(x+3,y+7,1,1,'#ff9f9f');p(x+8,y+7,1,1,'#ff9f9f');p(x+5,y+7,2,1,'#b4513f')}
+  else if(dir===2){p(x+3,y+5,1,2,OL);p(x+3,y+7,1,1,'#ff9f9f');p(x+7,y+2,3,6,hc)}
+  else{p(x+8,y+5,1,2,OL);p(x+8,y+7,1,1,'#ff9f9f');p(x+2,y+2,3,6,hc)}
+ }
+ if(m.lv>=5){p(x+10,y+3,2,9,'#7c8794');p(x+10,y+3,1,9,'#eef3f8');p(x+9,y+11,4,1,'#b8860b');p(x+10,y+12,2,3,'#ffc43d');p(x+10,y+13,1,1,'#b8860b')}
+ if(m.leader){p(x+3,y-3,6,2,'#ffc43d');p(x+3,y-4,1,1,'#ffc43d');p(x+5,y-5,2,2,'#ffc43d');p(x+8,y-4,1,1,'#ffc43d');p(x+5,y-3,2,1,'#e0473b')}
+}
+function bossArt(c1,c2,white){
+ const w=34,h=30,c=document.createElement('canvas');c.width=w*S;c.height=h*S;const q=pen(c.getContext('2d'),S);
+ const k=(i,j)=>{if(i<0||j<0||i>=w||j>=h)return 0;const nx=(i+.5-17)/15.5,ny=(j+.5-19)/10.5;if(nx*nx+ny*ny<=1)return 1;const ii=i<17?i:33-i;if(j>=1&&j<=11){const le=5+(j-1)*.25,re=6+(j-1)*.75;if(ii>=le&&ii<=re)return 2}return 0};
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=k(i,j);if(!v)continue;const edge=!k(i-1,j)||!k(i+1,j)||!k(i,j-1)||!k(i,j+1);let col;if(white)col='#fff';else if(edge)col='#1b1020';else if(v===2)col='#fff1c2';else{const nx=(i-17)/15.5,ny=(j-19)/10.5;col=(nx>.35||ny>.55)?c2:(nx<-.4&&ny<-.3)?'#ffffff33':c1;if(col==='#ffffff33'){q(i,j,1,1,c1);continue}}q(i,j,1,1,col)}
+ if(white)return c;
+ q(13,7,8,3,'#ffc43d');q(13,5,1,2,'#ffc43d');q(16,4,2,3,'#ffc43d');q(20,5,1,2,'#ffc43d');q(16,8,2,1,'#e0473b');
+ q(8,14,7,6,'#1b1020');q(9,15,5,4,'#fff');q(19,14,7,6,'#1b1020');q(20,15,5,4,'#fff');q(11,16,3,3,'#1b1020');q(20,16,3,3,'#1b1020');q(12,16,1,1,'#fff');q(21,16,1,1,'#fff');
+ q(7,12,4,1,'#1b1020');q(10,13,4,1,'#1b1020');q(23,12,4,1,'#1b1020');q(20,13,4,1,'#1b1020');
+ q(11,23,12,4,'#1b1020');q(12,23,2,2,'#fff');q(16,23,2,2,'#fff');q(20,23,2,2,'#fff');q(14,26,2,1,'#fff');q(18,26,2,1,'#fff');
+ return c;
+}
+
+/* ---------- entities ---------- */
+const BART=[['#c0392b','#7a1f16'],['#7a2f9e','#4b1a66']];
+const bosses=BS.map((b,i)=>({x:BS.length>1?182+i*148:256,y:276,hp:b.left,flash:0,shake:0,fade:1,dead:b.dead,B:b,art:bossArt(...BART[i%2]),white:bossArt(0,0,true)}));
+function pick(e){
+ let x0=18,x1=494;if(Math.random()<.65){if(e.m.site==='歸仁')x1=232;else x0=280}
+ let x,y,n=0;do{x=x0+Math.random()*(x1-x0);y=122+Math.random()*72}while(x>226&&x<286&&y<172&&++n<20);
+ e.tx=x;e.ty=y;
+}
+const ents=M.map((m,i)=>{const e={m,x:0,y:0,tx:0,ty:0,wait:Math.random()*2,dir:0,walk:false,mode:'roam',off:0,ph:Math.random()*3};pick(e);e.x=e.tx;e.y=e.ty;pick(e);return e});
+function step(e,dt,sp){const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy);if(d<1){e.x=e.tx;e.y=e.ty;e.walk=false;return true}const s=Math.min(d,sp*dt);e.x+=dx/d*s;e.y+=dy/d*s;e.walk=true;e.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);return false}
+
+/* ---------- UI ---------- */
+const hud=document.getElementById('hud'),card=document.getElementById('hero'),cap=document.getElementById('cap'),roster=document.getElementById('roster');
+hud.innerHTML=bosses.map((b,i)=>`<button type="button" data-b="${i}" style="--c:${BART[i%2][0]}">${esc(b.B.site)}開戰 <span class="hp" id="hp${i}"></span></button>`).join('')+`<button type="button" id="dmgb" style="--c:#a3243f">傷害排行榜</button>`+`<button type="button" id="hon" style="--c:#5b4a7a">看榮譽榜</button>`;
+function setHud(){bosses.forEach((b,i)=>{document.getElementById('hp'+i).textContent=`HP ${fmt(b.hp)}`;hud.querySelector(`[data-b="${i}"]`).disabled=!!B})}
+roster.innerHTML=SITEB.map(s=>`<button type="button" class="gb" data-s="${esc(s.site)}" style="--c:${s.roof}">🏰 ${esc(s.site)}據點</button>`).join('')+G.map(g=>`<button type="button" class="gb" data-g="${esc(g.id)}" style="--c:${g.color}">🏠 ${esc(g.name)}</button>`).join('')+M.map(m=>`<button type="button" data-id="${esc(m.id)}" aria-pressed="false">${avaH(m,'mini')}${esc(m.name)} <b>Lv${m.lv}</b>${m.buffs?`<em>▲${m.buffs}</em>`:''}</button>`).join('');
+let capT=0;function say(s,keep){cap.textContent=s;cap.classList.add('on');clearTimeout(capT);if(!keep)capT=setTimeout(()=>cap.classList.remove('on'),4500)}
+let sel=null;
+function show(e){
+ sel=e;const m=e.m,g=gOf(m.guild);
+ const pr=(Math.max(m.exp,0)%EPL)/EPL*100;
+ card.innerHTML=`<div class="hhd">${avaH(m,'ava')}<div><small>${esc(g.name)}・第 ${m.rank} 名${m.leader?'・課長':''}</small><h3>${esc(m.name)}</h3><div class="cls" style="color:${g.color}">${clsOf(m.lv)}</div></div><button type="button" class="x" aria-label="關閉能力值">×</button></div>
+ <div class="lvr"><span><b>Lv${m.lv}</b>　${m.exp} EXP</span><span>距 Lv${m.lv+1} 還差 ${m.lv*EPL-Math.max(m.exp,0)}</span></div>
+ <div class="bar" role="img" aria-label="本級經驗值 ${Math.round(pr)}%"><i style="width:${pr}%"></i></div>
+ <div class="st">${[[m.llc,'LLC完成'],[m.lc,'LLC結案'],[m.o,'下訂'],[m.r,'領牌'],[m.rn,'續保已收'],[m.rf,'首年續保'],[m.rb,'首年車體']].map(([v,t])=>`<div><b>${v}</b><small>${t}</small></div>`).join('')}</div>
+ <div class="bf" aria-label="續保加成">${[[m.rr,m.xr,'續保率'],[m.rfr,m.xf,'首年續保率'],[m.rbr,m.xb,'首年車體']].map(([r,x,t])=>`<span class="${x>1?'on':''}">${t} ${pct(r)} ${x>1?'×'+x:'未加成'}</span>`).join('')}</div>
+ <p class="dm">本月砍了${esc(bOf(m.site).name)} <b>${fmt(m.dmg)}</b> 滴血。排行傷害 <b>${fmt(m.score)}</b>（×${esc(gOf(m.guild).name)}達成率 ${pct(m.rate)}），個人傷害第 ${m.drank} 名</p>
+ ${m.titles.length?`<div class="bd">${m.titles.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:'<p class="dm" style="color:#6a6474">還沒有稱號</p>'}`;
+ 
+ card.querySelector('.x').onclick=hide;card.hidden=false;
+ roster.querySelectorAll('button[data-id]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id==String(m.id))));
+ if(e.mode==='roam'){e.wait=Math.max(e.wait,2.5);e.walk=false;e.tx=e.x;e.ty=e.y;e.dir=0}
+}
+function hide(){sel=null;card.hidden=true;roster.querySelectorAll('button[data-id]').forEach(b=>b.setAttribute('aria-pressed','false'))}
+function showSite(s){
+ hide();const bo=bOf(s),ms=M.filter(m=>m.site===s),gs=GR.filter(g=>g.site===s),sb=SITEB.find(x=>x.site===s)||{roof:'#5b4a7a'};
+ const sum=k=>ms.reduce((a,m)=>a+m[k],0),top=[...ms].sort((a,b)=>b.score-a.score)[0];
+ card.innerHTML=`<div class="hhd"><div class="gsw" style="background:${sb.roof}">${esc(s.slice(0,1))}</div><div><small>${gs.length} 個課・${ms.length} 位冒險者</small><h3>${esc(s)}據點</h3><div class="cls">${esc(bo.name)}${bo.dead?' 已被討伐，深淵開啟':`還剩 ${fmt(bo.left)} / ${fmt(bo.hp)} 滴血`}</div></div><button type="button" class="x" aria-label="關閉據點的成績">×</button></div>
+ <div class="lvr"><span>領牌 <b>${bo.r}</b> 台 ÷ 目標 ${bo.target} 台</span><span>達成率 ${pct(bo.rate)}</span></div>
+ <div class="bar" role="img" aria-label="達成率 ${Math.round(bo.rate*100)}%"><i style="width:${Math.min(bo.rate,1)*100}%"></i></div>
+ <div class="st">${[[sum('exp'),'據點 EXP'],[sum('o'),'下訂'],[sum('llc'),'LLC完成'],[sum('lc'),'LLC結案'],[sum('rn'),'續保已收'],[sum('rf'),'首年續保'],[sum('rb'),'首年車體'],[bo.dead?0:need(bo.left),'還差台數']].map(([v,t])=>`<div><b>${fmt(v)}</b><small>${t}</small></div>`).join('')}</div>
+ <p class="dm">本月一共砍了${esc(bo.name)} <b>${fmt(bo.dmg)}</b> 滴血。深淵分數${bo.dead?'':'預覽'} <b>${fmt(bo.dmg*bo.rate)}</b>（×達成率 ${pct(bo.rate)}）。${top?`輸出最高是 ${esc(top.name)}。`:''}</p>
+ <ul class="gml">${gs.map(g=>`<li><button type="button" data-g="${esc(g.id)}"><i style="width:14px;height:14px;border-radius:4px;border:2px solid #10180f;background:${g.color};flex:none"></i><span>${esc(g.name)} <b>${pct(g.rate)}</b><small>領牌 ${g.r}/${num(g.target)} 台・排行傷害 ${fmt(g.score)}</small></span></button></li>`).join('')}</ul>`;
+ card.querySelector('.x').onclick=hide;
+ card.querySelectorAll('.gml button').forEach(b=>b.onclick=()=>{const g=G.find(g=>String(g.id)===b.dataset.g);if(g)showGuild(g)});
+ card.hidden=false;card.scrollTop=0;
+}
+function showGuild(g){
+ hide();const ms=M.filter(m=>m.guild===g.id).sort((a,b)=>b.exp-a.exp);
+ const sum=k=>ms.reduce((s,m)=>s+m[k],0),gx=sum('exp'),lead=ms.filter(m=>m.leader).map(m=>m.name);
+ const rk=GR.findIndex(x=>x.id===g.id)+1;
+ card.innerHTML=`<div class="hhd"><div class="gsw" style="background:${g.color}">${esc(g.short)}</div><div><small>${esc(g.site)}・課傷害第 ${rk} 名</small><h3>${esc(g.name)}</h3><div class="cls">${ms.length} 位冒險者${lead.length?'・課長 '+esc(lead.join('、')):''}</div></div><button type="button" class="x" aria-label="關閉課的成績">×</button></div>
+ <div class="lvr"><span>領牌 <b>${g.r}</b> 台 ÷ 目標 ${num(g.target)} 台</span><span>達成率 ${pct(g.rate)}</span></div>
+ <div class="bar" role="img" aria-label="達成率 ${Math.round(g.rate*100)}%"><i style="width:${Math.min(g.rate,1)*100}%"></i></div>
+ <div class="st">${[[gx,'課 EXP'],[sum('o'),'下訂'],[sum('llc'),'LLC完成'],[sum('lc'),'LLC結案'],[sum('rn'),'續保已收'],[sum('rf'),'首年續保'],[sum('rb'),'首年車體'],[ms.length?Math.round(gx/ms.length):0,'平均 EXP']].map(([v,t])=>`<div><b>${fmt(v)}</b><small>${t}</small></div>`).join('')}</div>
+ <p class="dm">本月砍了${esc(bOf(g.site).name)} <b>${fmt(g.dmg)}</b> 滴血。排行傷害 <b>${fmt(g.score)}</b>（×達成率 ${pct(g.rate)}）</p>
+ <ul class="gml">${ms.map(m=>`<li><button type="button" data-id="${esc(m.id)}">${avaH(m,'mini')}<span>${esc(m.name)} <b>Lv${m.lv}</b><small>${m.exp} EXP・領牌 ${m.r} 台・排行傷害 ${fmt(m.score)}</small></span></button></li>`).join('')}</ul>`;
+ card.querySelector('.x').onclick=hide;
+ card.querySelectorAll('.gml button').forEach(b=>b.onclick=()=>{const e=ents.find(e=>String(e.m.id)===b.dataset.id);if(e)show(e)});
+ card.hidden=false;card.scrollTop=0;
+}
+const honor=()=>document.getElementById('honor').scrollIntoView({behavior:RM?'auto':'smooth'});
+document.getElementById('hboard').innerHTML=(D.honors?.board||[]).map(h=>`<div class="hb"><h3>${esc(h.title)}</h3><p>${esc(h.winner)}</p><small>${esc(h.detail)}</small></div>`).join('');
+document.getElementById('weeks').innerHTML=(D.honors?.weekly||[]).map(w=>`<div class="wk"><h3>${esc(w.site?w.site+'・':'')}${esc(w.week)}</h3><p>${esc(w.winner)}</p><small>${esc(w.detail)}</small></div>`).join('');
+
+/* ---------- battle ---------- */
+let B=null;const fx=[];
+function result(b){return b.hp<=0?`討伐成功！${b.B.site}打倒了${b.B.name}，${b.B.site}的深淵模式開啟`:`${b.B.name}還剩 ${fmt(b.hp)} 滴血。月底前${b.B.site}再領牌 ${need(b.hp)} 台就能討伐成功！`}
+function startBattle(i){
+ if(B)return;const bo=bosses[i];if(!bo)return;const bb=bo.B;
+ if(RM){bo.hp=bb.left;bo.dead=bb.dead;bo.fade=bo.dead?0:1;say(result(bo));setHud();return}
+ const team=ents.filter(e=>e.m.site===bb.site);
+ const all=team.slice().sort((a,b)=>a.m.guild-b.m.guild||b.m.r-a.m.r);
+ const order=team.filter(e=>e.m.r>0).sort((a,b)=>b.m.dmg-a.m.dmg||a.m.guild-b.m.guild);
+ bo.hp=bb.hp;bo.dead=false;bo.fade=1;
+ const sp=Math.min(22,300/Math.max(all.length-1,1));
+ all.forEach((e,k)=>{e.mode='battle';e.tx=Math.max(10,Math.min(502,bo.x-(all.length-1)*sp/2+k*sp));e.ty=306});
+ B={bo,ms:order,all,phase:'gather',t:0,i:0,hit:false,sc:order.length>8?.7:1};
+ say(`${bb.site}${[...new Set(all.map(e=>gOf(e.m.guild).short+'課'))].join('、')}集合！一起挑戰${bb.name}`,true);setHud();
+}
+function updBattle(dt){
+ B.t+=dt;const bo=B.bo;
+ if(B.phase==='gather'){let all=true;B.all.forEach(e=>{if(!step(e,dt,70))all=false;else e.dir=1});if(all||B.t>6){B.all.forEach(e=>{e.x=e.tx;e.y=e.ty;e.dir=1;e.walk=false});B.phase=B.ms.length?'atk':'end';B.t=0;if(!B.ms.length){say(result(bo));return}say(`全員發動攻擊！每台領牌砍 ${fmt(DPD)} 滴血`,true)}}
+ else if(B.phase==='atk'){
+  if(B.t<.8*B.sc)return;const e=B.ms[B.i],k=(B.t-.8*B.sc)/B.sc;
+  e.off=k<.18?-k/.18*10:k<.4?-(1-(k-.18)/.22)*10:0;
+  if(!B.hit&&k>=.18){B.hit=true;const d=e.m.dmg;
+   if(d>0){bo.hp=Math.max(0,bo.hp-d);bo.flash=.2;bo.shake=.35;fx.push({k:'n',x:bo.x+(Math.random()*10-5),y:bo.y-20,t:0,s:'-'+fmt(d)},{k:'s',x:bo.x,y:bo.y-14,t:0})}
+   else fx.push({k:'n',x:bo.x,y:bo.y-20,t:0,s:'MISS'});
+   say(`${e.m.name}（${gOf(e.m.guild).name.replace('公會','')}）本月領牌 ${e.m.r} 台，砍了 ${fmt(d)} 滴血`,true);setHud();
+   if(bo.hp<=0){bo.dead=true}}
+  if(k>=1.25){e.off=0;B.t=0;B.hit=false;B.i++;if(B.i>=B.ms.length||bo.dead){B.phase='end';B.t=0;say(result(bo));if(bo.dead)for(let n=0;n<14;n++)fx.push({k:'p',x:bo.x+Math.random()*30-15,y:bo.y-Math.random()*26,t:-Math.random()*.4,vx:Math.random()*30-15})}}
+ }
+ else if(B.phase==='end'){B.all.forEach(e=>e.off=bo.dead?-Math.abs(Math.sin(B.t*9))*4:0);if(B.t>3){B.all.forEach(e=>{e.off=0;e.mode='roam';e.wait=Math.random()*1.5;pick(e)});B=null;setHud()}}
+}
+
+/* ---------- loop ---------- */
+function update(dt){
+ for(const e of ents){if(e.mode!=='roam'||RM)continue;if(e===sel){e.walk=false;continue}if(e.wait>0){e.wait-=dt;e.walk=false}else if(step(e,dt,18)){e.wait=1+Math.random()*3;pick(e);if(Math.random()<.5)e.dir=0}}
+ if(B)updBattle(dt);
+ for(const b of bosses){b.flash-=dt;b.shake-=dt;if(b.dead&&b.fade>0)b.fade-=dt*.7}
+ for(let i=fx.length-1;i>=0;i--){fx[i].t+=dt;if(fx[i].t>1.1)fx.splice(i,1)}
+}
+let T=0;
+function drawBoss(b){
+ P(b.x-14,b.y-2,28,3,'rgba(0,0,0,.25)');
+ if(b.dead&&b.fade<=0){label(cx,'已討伐',b.x,b.y-10,8,'#ffc43d','#1b1020');return}
+ cx.globalAlpha=Math.max(0,Math.min(1,b.fade));
+ const bob=RM?0:Math.round(Math.sin(T*2.2+b.x)),sh=b.shake>0?Math.round(Math.sin(T*70)*2):0;
+ cx.drawImage(b.flash>0?b.white:b.art,Math.round(b.x-17+sh)*S,Math.round(b.y-29+bob)*S);cx.globalAlpha=1;
+}
+function draw(){
+ cx.drawImage(bg,0,0);
+ for(const [x,y] of TORCH){const f=RM?0:Math.floor(T*8+x)%3;P(x-2,y-19+f%2,5,5,'#ff7a1a');P(x-1,y-21+f,3,4,'#ffd23f');P(x,y-17,1,2,'#fff6c8')}
+ for(const h of HOUSES){const cxh=Math.round(h.x+h.w/2),a=86+(RM?0:Math.round(Math.sin(T*4+h.x)*1.5));P(cxh-4,a-1,9,1,'#1b1020');P(cxh-4,a,9,1,'#ffc43d');P(cxh-3,a+1,7,1,'#ffc43d');P(cxh-2,a+2,5,1,'#ffc43d');P(cxh-1,a+3,3,1,'#ffc43d');P(cxh,a+4,1,1,'#ffc43d')
+  if(h===hovH){P(h.x-1,h.y-1,h.w+2,2,'#ffe27a');P(h.x-1,h.y+h.h-1,h.w+2,2,'#ffe27a');P(h.x-1,h.y-1,2,h.h+2,'#ffe27a');P(h.x+h.w-1,h.y-1,2,h.h+2,'#ffe27a');label(cx,'點我看'+(h.g?h.g.name:h.site+'據點')+'成績',cxh,h.y+h.h+7,6.5,'#ffe27a','rgba(20,16,30,.9)')}}
+ if(!RM){const k=Math.floor(T*6)%4;P(255,137-k,2,1,'#e6f6ff');P(249+k*2,148,1,1,'#e6f6ff');P(263-k*2,150,1,1,'#e6f6ff')}
+ if(sel)P(sel.x-9,sel.y-1,18,3,'rgba(255,196,61,.75)');
+ const list=ents.map(e=>({y:e.y,f:()=>qhero(e.m,e.x,e.y+e.off,T+e.ph,e.dir,e.walk)})).concat(bosses.map(b=>({y:b.y,f:()=>drawBoss(b)})));
+ list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+ for(const f of fx){if(f.t<0)continue;
+  if(f.k==='n'){cx.globalAlpha=Math.max(0,1-f.t);cx.font=`${9*S}px "Press Start 2P",monospace`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=S*2;cx.lineJoin='round';cx.strokeStyle='#1b1020';cx.strokeText(f.s,f.x*S,(f.y-f.t*18)*S);cx.fillStyle='#ffd84d';cx.fillText(f.s,f.x*S,(f.y-f.t*18)*S);cx.globalAlpha=1}
+  if(f.k==='s'&&f.t<.3){for(let n=-6;n<=6;n++){P(f.x+n-3,f.y+n,2,1,'#fff');P(f.x-n+4,f.y+n-2,1,1,'#ffd84d')}}
+  if(f.k==='p'){cx.globalAlpha=Math.max(0,1-f.t);P(f.x+f.vx*f.t,f.y-f.t*24,2,2,'#ffd84d');cx.globalAlpha=1}
+ }
+ for(const b of bosses){if(b.dead&&b.fade<=0)continue;const y=b.y-36,mx=Math.max(b.B.hp,1);label(cx,`${b.B.name}  ${fmt(b.hp)}/${fmt(b.B.hp)}`,b.x,y-5,6,'#fff','#1b1020');P(b.x-31,y,62,5,'#1b1020');P(b.x-30,y+1,60,3,'#5a2230');P(b.x-30,y+1,Math.round(60*b.hp/mx),3,'#ff5a5a');P(b.x-30,y+1,Math.round(60*b.hp/mx),1,'#ffb0a0')}
+ const boxes=[];
+ for(const e of [...ents].sort((a,b)=>(b===sel)-(a===sel)||b.y-a.y)){let y=e.y+e.off-34;const w=e.m.name.length*6.5+4;for(let n=0;n<4&&boxes.some(b=>Math.abs(b.x-e.x)<(b.w+w)/2&&Math.abs(b.y-y)<8);n++)y-=8;boxes.push({x:e.x,y,w});label(cx,e.m.name,e.x,y,6.5,e===sel?'#ffe27a':'#fff','rgba(20,16,30,.9)');
+  if(e===sel){const a=Math.round(y-11+(RM?0:Math.sin(T*6)*1.5)),x=Math.round(e.x);P(x-3,a,7,1,'#ffc43d');P(x-2,a+1,5,1,'#ffc43d');P(x-1,a+2,3,1,'#ffc43d');P(x,a+3,1,1,'#ffc43d');P(x-3,a-1,7,1,'#1b1020')}}
+}
+let last=0;
+function frame(ts){const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;T+=dt;update(dt);draw();requestAnimationFrame(frame)}
+
+/* ---------- input ---------- */
+const at=ev=>{const r=cv.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H]};
+function hitHero(x,y){let best=null;for(const e of ents){if(Math.abs(x-e.x)<=11&&y>=e.y-31&&y<=e.y+3&&(!best||e.y>best.y))best=e}return best}
+const hitBoss=(x,y)=>bosses.findIndex(b=>Math.abs(x-b.x)<18&&y>b.y-44&&y<b.y+2);
+const hitBoard=(x,y)=>x>238&&x<274&&y>102&&y<136;
+const HOUSES=SITEB.map(s=>({site:s.site,x:s.x,y:s.y,w:s.w,h:s.h}));for(const [s,x0,x1] of [['歸仁',6,170],['永康',342,506]]){const gs=G.filter(g=>g.site===s);if(!gs.length)continue;const w=Math.floor((x1-x0)/gs.length);gs.forEach((g,i)=>HOUSES.push({g,x:x0+i*w+1,y:40,w:w-2,h:72}))}
+const hitHouse=(x,y)=>HOUSES.find(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h)||null;
+let hovH=null;
+cv.addEventListener('click',ev=>{const [x,y]=at(ev);const e=hitHero(x,y);if(e){show(e);return}const bi=hitBoss(x,y);if(bi>=0){startBattle(bi);return}if(hitBoard(x,y)){honor();return}const hh=hitHouse(x,y);if(hh){hh.g?showGuild(hh.g):showSite(hh.site);return}if(sel||!card.hidden)hide()});
+cv.addEventListener('pointermove',ev=>{const [x,y]=at(ev);const he=hitHero(x,y);hovH=he?null:hitHouse(x,y);cv.style.cursor=he||hitBoss(x,y)>=0||hitBoard(x,y)||hovH?'pointer':'default'});cv.addEventListener('pointerleave',()=>{hovH=null});
+hud.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='hon')honor();else if(b.id==='dmgb')document.getElementById('dmg').scrollIntoView({behavior:RM?'auto':'smooth'});else if(b.dataset.b!=null)startBattle(+b.dataset.b)});
+roster.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.s){showSite(b.dataset.s);return}if(b.dataset.g){const g=G.find(g=>String(g.id)===b.dataset.g);if(g)showGuild(g);return}const e=ents.find(e=>String(e.m.id)===b.dataset.id);if(e)show(e)});
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sel)hide()});
+
+/* ---------- start ---------- */
+let B0=false;
+function start(d){
+ if(B0)return;B0=true;
+ buildBg();document.fonts?.ready.then(buildBg);
+ setHud();
+ const e=d&&d.sel!=null&&ents.find(x=>String(x.m.id)===String(d.sel));if(e)show(e);
+ say('點角色看能力值，按上面的「歸仁開戰」或「永康開戰」看各據點一起打魔王');
+ requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(()=>({sel:sel?sel.m.id:null}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

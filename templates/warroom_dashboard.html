@@ -337,6 +337,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
   <button class="tabbtn" data-tab="es">🚙 CR-V ES庫存車競賽</button>
   <button class="tabbtn" data-tab="avail">📋 12月可販售車輛</button>
   <button class="tabbtn" data-tab="terr">🗺 巧克力轄區銷售圖</button>
+  <button class="tabbtn" data-tab="town">🍫 巧克力小鎮</button>
   <button class="tabbtn" data-tab="kpi">📊 週邊指標</button>
 </div>
 
@@ -346,6 +347,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
 <div id="tab-es" class="tabpanel"><div class="loading">載入競賽資料中…</div></div>
 <div id="tab-avail" class="tabpanel"><div class="loading">載入可販售車輛中…</div></div>
 <div id="tab-terr" class="tabpanel"><iframe id="terrFrame" title="巧克力轄區銷售圖" style="width:100%;height:calc(100vh - 150px);min-height:640px;border:1px solid var(--border);border-radius:14px;background:#fff" loading="lazy"></iframe></div>
+<div id="tab-town" class="tabpanel"><iframe id="townFrame" title="巧克力小鎮" style="width:100%;height:calc(100vh - 150px);min-height:640px;border:1px solid var(--border);border-radius:14px;background:#000" loading="lazy"></iframe></div>
 <div id="tab-kpi" class="tabpanel"><div class="loading">載入週邊指標中…</div></div>
 
 </div><!-- /.wrap -->
@@ -1755,6 +1757,7 @@ document.querySelectorAll('.tabbtn').forEach(btn=>{
     if(btn.dataset.tab==='es'){loadEs();}
     if(btn.dataset.tab==='avail'){loadAvail();}
     if(btn.dataset.tab==='terr'){const f=document.getElementById('terrFrame'); if(!f.src) f.src='/img/territory_map.html';}
+    if(btn.dataset.tab==='town'){const f=document.getElementById('townFrame'); if(!f.src) f.src='/img/chocolate_town.html';}
     if(btn.dataset.tab==='star'){const ts=document.getElementById('tab-star'); _s2Played?ts._final?.():ts._play?.();}
   });
 });
