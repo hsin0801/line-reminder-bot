@@ -1020,11 +1020,46 @@ h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
 .notes div{border-top:3px solid var(--gold);padding-top:10px}
 .notes h3{font-size:17px;margin-bottom:4px}
 .notes p{color:var(--soft);font-size:15px}
+/* phone layout: same page, switches by screen width */
+.tabbar{display:none}
+@media (max-width:700px){
+ html{scroll-padding-top:12px}
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .band{padding:18px 14px}
+ h1{font-size:28px}
+ .sub{font-size:14px}
+ .hud{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}
+ .hud button{justify-content:center;flex-wrap:wrap;gap:4px 8px;padding:8px;min-height:52px;font-size:15px}
+ .hud #dmgb,.hud #hon{display:none}
+ .stage{margin:0 -6px;border-width:3px;border-radius:12px}
+ .view{overflow:visible}
+ #town{min-width:0}
+ .cap{left:6px;right:6px;bottom:6px;font-size:13px;padding:6px 10px}
+ .roster{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+ .roster button{min-height:52px;padding:6px 10px;font-size:15px;justify-content:flex-start}
+ .roster button.gb{justify-content:center}
+ .hint{font-size:13px}
+ .hero{position:fixed;inset:0;width:auto;max-height:none;border:0;border-radius:0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));z-index:60;overscroll-behavior:contain;box-shadow:none}
+ .hero .x{width:52px;height:52px;font-size:26px}
+ .st{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .gml button{min-height:52px}
+ h2{font-size:24px}
+ .rk{gap:12px;margin-top:14px}
+ .rk>div{padding:12px}
+ .hboard,.weeks{grid-template-columns:1fr;gap:10px}
+ .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:#10180f;border-top:3px solid var(--gold);padding:4px 4px env(safe-area-inset-bottom)}
+ .tabbar button{font:inherit;font-size:12px;font-weight:900;color:#cfe3c8;background:none;border:0;border-radius:10px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+ .tabbar button span{font-size:22px;line-height:1}
+ .tabbar button[aria-current=page]{color:#10180f;background:var(--gold)}
+ html[data-mt] [data-mt]{display:none}
+ html[data-mt=town] [data-mt~=town],html[data-mt=boss] [data-mt~=boss],html[data-mt=rank] [data-mt~=rank],html[data-mt=honor] [data-mt~=honor],html[data-mt=hist] [data-mt~=hist]{display:block}
+ html[data-mt=boss] [data-mp=rank],html[data-mt=rank] [data-mp=boss]{display:none}
+}
 </style>
 </head>
 <body>
 
-<section class="band top">
+<section class="band top" data-mt="town">
 <div class="in">
 <h1>巧克力小鎮</h1>
 <p class="sub" id="sub">12 月試跑</p>
@@ -1039,15 +1074,15 @@ h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
 </div>
 </section>
 
-<section class="band dmg" id="dmg">
+<section class="band dmg" id="dmg" data-mt="boss rank">
 <div class="in">
 <h2>討伐魔王</h2>
 <p class="lead" id="dlead"></p>
-<div id="bhps"></div>
-<div class="rk">
+<div id="bhps" data-mp="boss"></div>
+<div class="rk" data-mp="rank">
  <div><h3>個人傷害排行榜</h3><ol id="rkp"></ol></div>
 </div>
-<div class="aby" id="aby">
+<div class="aby" id="aby" data-mp="rank">
  <h3>深淵模式<span class="tag" id="abytag">未開啟</span></h3>
  <p id="abyhow"></p>
  <p class="big" id="abytot"></p>
@@ -1058,7 +1093,7 @@ h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
 </div>
 </section>
 
-<section class="band hist" id="histw">
+<section class="band hist" id="histw" data-mt="hist">
 <div class="in">
 <h2>歷月紀錄</h2>
 <p class="lead">每月結算的輸出分數（砍血×據點達成率，歸仁、永康分開算）會留在這裡，新的月份排在最上面。</p>
@@ -1066,7 +1101,7 @@ h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
 </div>
 </section>
 
-<section class="band honor" id="honor">
+<section class="band honor" id="honor" data-mt="honor">
 <div class="in">
 <h2>榮譽榜</h2>
 <p class="lead">每個稱號頒給分數最高的人，同分都給。</p>
@@ -1077,13 +1112,21 @@ h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
 </div>
 </section>
 
-<section class="band">
+<section class="band" data-mt="boss">
 <div class="in notes">
 <div><h3>怎麼算</h3><p>EXP＝LLC 完成×1＋LLC 結案×10＋下訂×40＋領牌×60＋續保已收×5＋首年續保×5＋首年車體續保×5。三個續保項目疊加：一件首年車體續保會同時算在續保已收和首年續保裡。續保有加成，各乘在自己那一項：續保率大於 80% 續保已收 EXP ×1.5；首年續保率大於 80% 首年續保 EXP ×3；首年車體續保率大於 55% ×1.5、大於 60% ×2、大於 65% ×3，只取最高一級。每 100 EXP 升一級，Lv5 起背上多一把鑰匙劍，課長頭上有皇冠。稱號由兩個據點一起比，同分都給。</p></div>
 <div><h3>魔王</h3><p>歸仁、永康各一隻魔王。歸仁魔王血量 340,000（目標 34 台），永康魔王 820,000（目標 82 台），每領牌一台砍自己據點的魔王 10,000 滴血。個人傷害排行榜另外乘上所屬課的達成率：個人傷害＝個人領牌×1 萬×所屬課的達成率；課達成率＝課領牌÷課目標（歸仁每課 17 台，永康每課 28 台）。魔王血量歸零後，那個據點開啟深淵模式：深淵分數＝本月砍血×據點達成率（據點領牌÷據點目標），兩個據點分開算。每月的輸出分數會記在歷月紀錄。</p></div>
 <div><h3>資料</h3><p>下訂、領牌：歸仁、永康日報表到 12/24，用月累訂單數，退訂已經扣在裡面。LLC 完成：歸仁用 LLC 完成率報表 12/25；永康用 8M22 永康 LLC 進度表 12/26（保有客扣掉尚未跟進）。LLC 結案：8N0 事件滿意度評價明細表 12/25 23:51 印表，12 月啟動、狀態為結案，依 LLC 擔當者和部門算。續保：歸仁續保進度表、永康續保進度表的 115.12 分頁，續保率用已收÷母數。永康黃俊穎 12 月各項都是 0，先不列。試乘 12 月日報表沒有更新，先不計分。</p></div>
 </div>
 </section>
+
+<nav class="tabbar" id="tabbar" aria-label="分頁">
+<button type="button" data-t="town" aria-current="page"><span>🏘️</span>小鎮</button>
+<button type="button" data-t="boss"><span>👹</span>魔王</button>
+<button type="button" data-t="rank"><span>🏆</span>排行</button>
+<button type="button" data-t="honor"><span>🎖️</span>榮譽</button>
+<button type="button" data-t="hist"><span>📜</span>歷月</button>
+</nav>
 
 <script>
 {
@@ -1324,7 +1367,13 @@ function showGuild(g){
  card.querySelectorAll('.gml button').forEach(b=>b.onclick=()=>{const e=ents.find(e=>String(e.m.id)===b.dataset.id);if(e)show(e)});
  card.hidden=false;card.scrollTop=0;
 }
-const honor=()=>document.getElementById('honor').scrollIntoView({behavior:RM?'auto':'smooth'});
+const NARROW=matchMedia('(max-width:700px)');
+const tabbar=document.getElementById('tabbar');
+function goTab(t,still){document.documentElement.dataset.mt=t;tabbar.querySelectorAll('button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(!still)scrollTo(0,0)}
+tabbar.addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){hide();goTab(b.dataset.t)}});
+goTab('town',1);
+const jump=(t,id)=>NARROW.matches?goTab(t):document.getElementById(id).scrollIntoView({behavior:RM?'auto':'smooth'});
+const honor=()=>jump('honor','honor');
 document.getElementById('hboard').innerHTML=(D.honors?.board||[]).map(h=>`<div class="hb"><h3>${esc(h.title)}</h3><p>${esc(h.winner)}</p><small>${esc(h.detail)}</small></div>`).join('');
 document.getElementById('weeks').innerHTML=(D.honors?.weekly||[]).map(w=>`<div class="wk"><h3>${esc(w.site?w.site+'・':'')}${esc(w.week)}</h3><p>${esc(w.winner)}</p><small>${esc(w.detail)}</small></div>`).join('');
 
@@ -1398,7 +1447,7 @@ function frame(ts){const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;T+=dt;up
 
 /* ---------- input ---------- */
 const at=ev=>{const r=cv.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H]};
-function hitHero(x,y){let best=null;for(const e of ents){if(Math.abs(x-e.x)<=11&&y>=e.y-31&&y<=e.y+3&&(!best||e.y>best.y))best=e}return best}
+function hitHero(x,y){let best=null;const k=NARROW.matches?5:0;for(const e of ents){if(Math.abs(x-e.x)<=11+k&&y>=e.y-31-k&&y<=e.y+3+k&&(!best||e.y>best.y))best=e}return best}
 const hitBoss=(x,y)=>bosses.findIndex(b=>Math.abs(x-b.x)<18&&y>b.y-44&&y<b.y+2);
 const hitBoard=(x,y)=>x>238&&x<274&&y>102&&y<136;
 const HOUSES=SITEB.map(s=>({site:s.site,x:s.x,y:s.y,w:s.w,h:s.h}));for(const [s,x0,x1] of [['歸仁',6,170],['永康',342,506]]){const gs=G.filter(g=>g.site===s);if(!gs.length)continue;const w=Math.floor((x1-x0)/gs.length);gs.forEach((g,i)=>HOUSES.push({g,x:x0+i*w+1,y:40,w:w-2,h:72}))}
@@ -1406,7 +1455,7 @@ const hitHouse=(x,y)=>HOUSES.find(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h)||null
 let hovH=null;
 cv.addEventListener('click',ev=>{const [x,y]=at(ev);const e=hitHero(x,y);if(e){show(e);return}const bi=hitBoss(x,y);if(bi>=0){startBattle(bi);return}if(hitBoard(x,y)){honor();return}const hh=hitHouse(x,y);if(hh){hh.g?showGuild(hh.g):showSite(hh.site);return}if(sel||!card.hidden)hide()});
 cv.addEventListener('pointermove',ev=>{const [x,y]=at(ev);const he=hitHero(x,y);hovH=he?null:hitHouse(x,y);cv.style.cursor=he||hitBoss(x,y)>=0||hitBoard(x,y)||hovH?'pointer':'default'});cv.addEventListener('pointerleave',()=>{hovH=null});
-hud.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='hon')honor();else if(b.id==='dmgb')document.getElementById('dmg').scrollIntoView({behavior:RM?'auto':'smooth'});else if(b.dataset.b!=null)startBattle(+b.dataset.b)});
+hud.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='hon')honor();else if(b.id==='dmgb')jump('rank','dmg');else if(b.dataset.b!=null)startBattle(+b.dataset.b)});
 roster.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.s){showSite(b.dataset.s);return}if(b.dataset.g){const g=G.find(g=>String(g.id)===b.dataset.g);if(g)showGuild(g);return}const e=ents.find(e=>String(e.m.id)===b.dataset.id);if(e)show(e)});
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sel)hide()});
 
