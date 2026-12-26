@@ -1331,7 +1331,7 @@ function show(e){
  card.innerHTML=`<div class="hhd">${avaH(m,'ava')}<div><small>${esc(g.name)}・第 ${m.rank} 名${m.leader?'・課長':''}</small><h3>${esc(m.name)}</h3><div class="cls" style="color:${g.color}">${clsOf(m.lv)}</div></div><button type="button" class="x" aria-label="關閉能力值">×</button></div>
  <div class="lvr"><span><b>Lv${m.lv}</b>　${m.exp} EXP</span><span>距 Lv${m.lv+1} 還差 ${m.lv*EPL-Math.max(m.exp,0)}</span></div>
  <div class="bar" role="img" aria-label="本級經驗值 ${Math.round(pr)}%"><i style="width:${pr}%"></i></div>
- <div class="st">${[[m.llc,'LLC完成'],[m.lc,'LLC結案'],[m.o,'下訂'],[m.r,'領牌'],[m.rn,'續保已收'],[m.rf,'首年續保'],[m.rb,'首年車體']].map(([v,t])=>`<div><b>${v}</b><small>${t}</small></div>`).join('')}</div>
+ <div class="st">${[[m.o,'下訂'],[m.r,'領牌'],[m.rn,'續保已收'],[m.rf,'首年續保'],[m.rb,'首年車體'],[m.llc,'LLC完成'],[m.lc,'LLC結案']].map(([v,t])=>`<div><b>${v}</b><small>${t}</small></div>`).join('')}</div>
  <div class="bf" aria-label="續保加成">${[[m.rr,m.xr,'續保率'],[m.rfr,m.xf,'首年續保率'],[m.rbr,m.xb,'首年車體']].map(([r,x,t])=>`<span class="${x>1?'on':''}">${t} ${pct(r)} ${x>1?'×'+x:'未加成'}</span>`).join('')}</div>
  <p class="dm">本月砍了${esc(bOf(m.site).name)} <b>${fmt(m.dmg)}</b> 滴血。排行傷害 <b>${fmt(m.score)}</b>（×${esc(gOf(m.guild).name)}達成率 ${pct(m.rate)}），個人傷害第 ${m.drank} 名</p>
  ${m.titles.length?`<div class="bd">${m.titles.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:'<p class="dm" style="color:#6a6474">還沒有稱號</p>'}`;
