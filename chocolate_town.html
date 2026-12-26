@@ -10,11 +10,12 @@
   guilds[]：每個課一筆，site 是據點（歸仁／永康），target 是課目標台數，color 是課的代表色（取自業績進度儀表板）。
   bosses[]：每個據點一隻魔王，hp＝據點目標台數×rules.dmg_per_delivery，target 是據點目標台數。
   players[].g 是課的 id；llc（LLC 完成）/lc（LLC 結案）/o（下訂）/r（領牌）/rn rf rb（續保已收、首年、首年車體）/rr rfr rbr（三個續保率）。
-  傷害排行榜：課傷害＝課領牌×1 萬×課達成率；個人傷害＝個人領牌×1 萬×所屬課達成率。課達成率＝課領牌÷課目標。
+  傷害排行榜（只排個人）：個人傷害＝個人領牌×1 萬×所屬課達成率。課達成率＝課領牌÷課目標。
   魔王血量照領牌原數扣（每台 1 萬）。深淵分數＝砍血×據點達成率（據點領牌÷據點目標），歸仁、永康分開算。
   history[]：每月結算後加一筆（新月份放最後）。players[].exp 或 level 沒給時，頁面會用 rules 自己算。
 -->
-<script type="application/json" id="guild-data">{
+<script type="application/json" id="guild-data">
+{
  "source": "12 月試跑",
  "today": "2026-12-25",
  "month": "2026-12",
@@ -403,27 +404,6 @@
    }
   },
   {
-   "id": 14,
-   "n": "林祐諄",
-   "g": 4,
-   "is_leader": false,
-   "llc": 0,
-   "lc": 0,
-   "o": 0,
-   "r": 0,
-   "rn": 17,
-   "rf": 3,
-   "rb": 3,
-   "rr": 0.5667,
-   "rfr": 0.5,
-   "rbr": 0.5,
-   "b": [],
-   "look": {
-    "hair": 2,
-    "hc": "#3a2516"
-   }
-  },
-  {
    "id": 15,
    "n": "王少佟",
    "g": 4,
@@ -763,12 +743,6 @@
      "score": 7195
     },
     {
-     "n": "林祐諄",
-     "g": "永康二課",
-     "dmg": 0,
-     "score": 0
-    },
-    {
      "n": "王少佟",
      "g": "永康二課",
      "dmg": 50000,
@@ -918,7 +892,8 @@
    "target": 82
   }
  ]
-}</script>
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -1070,7 +1045,6 @@ h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
 <p class="lead" id="dlead"></p>
 <div id="bhps"></div>
 <div class="rk">
- <div><h3>課的傷害排行榜</h3><ol id="rkg"></ol></div>
  <div><h3>個人傷害排行榜</h3><ol id="rkp"></ol></div>
 </div>
 <div class="aby" id="aby">
@@ -1078,7 +1052,6 @@ h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
  <p id="abyhow"></p>
  <p class="big" id="abytot"></p>
  <div class="rk">
-  <div><h3>課的深淵分數</h3><ol id="abyg"></ol></div>
   <div><h3>個人深淵分數</h3><ol id="abyp"></ol></div>
  </div>
 </div>
@@ -1107,7 +1080,7 @@ h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:6px}
 <section class="band">
 <div class="in notes">
 <div><h3>怎麼算</h3><p>EXP＝LLC 完成×1＋LLC 結案×10＋下訂×40＋領牌×60＋續保已收×5＋首年續保×5＋首年車體續保×5。三個續保項目疊加：一件首年車體續保會同時算在續保已收和首年續保裡。續保有加成，各乘在自己那一項：續保率大於 80% 續保已收 EXP ×1.5；首年續保率大於 80% 首年續保 EXP ×3；首年車體續保率大於 55% ×1.5、大於 60% ×2、大於 65% ×3，只取最高一級。每 100 EXP 升一級，Lv5 起背上多一把鑰匙劍，課長頭上有皇冠。稱號由兩個據點一起比，同分都給。</p></div>
-<div><h3>魔王</h3><p>歸仁、永康各一隻魔王。歸仁魔王血量 340,000（目標 34 台），永康魔王 820,000（目標 82 台），每領牌一台砍自己據點的魔王 10,000 滴血。排行榜的傷害另外乘上課達成率：課傷害＝課領牌×1 萬×課達成率，個人傷害＝個人領牌×1 萬×所屬課的達成率；課達成率＝課領牌÷課目標（歸仁每課 17 台，永康每課 28 台）。魔王血量歸零後，那個據點開啟深淵模式：深淵分數＝本月砍血×據點達成率（據點領牌÷據點目標），兩個據點分開算。每月的輸出分數會記在歷月紀錄。</p></div>
+<div><h3>魔王</h3><p>歸仁、永康各一隻魔王。歸仁魔王血量 340,000（目標 34 台），永康魔王 820,000（目標 82 台），每領牌一台砍自己據點的魔王 10,000 滴血。個人傷害排行榜另外乘上所屬課的達成率：個人傷害＝個人領牌×1 萬×所屬課的達成率；課達成率＝課領牌÷課目標（歸仁每課 17 台，永康每課 28 台）。魔王血量歸零後，那個據點開啟深淵模式：深淵分數＝本月砍血×據點達成率（據點領牌÷據點目標），兩個據點分開算。每月的輸出分數會記在歷月紀錄。</p></div>
 <div><h3>資料</h3><p>下訂、領牌：歸仁、永康日報表到 12/24，用月累訂單數，退訂已經扣在裡面。LLC 完成：歸仁用 LLC 完成率報表 12/25；永康用 8M22 永康 LLC 進度表 12/26（保有客扣掉尚未跟進）。LLC 結案：8N0 事件滿意度評價明細表 12/25 23:51 印表，12 月啟動、狀態為結案，依 LLC 擔當者和部門算。續保：歸仁續保進度表、永康續保進度表的 115.12 分頁，續保率用已收÷母數。永康黃俊穎 12 月各項都是 0，先不列。試乘 12 月日報表沒有更新，先不計分。</p></div>
 </div>
 </section>
@@ -1171,21 +1144,18 @@ function qsvg(m,cls){
  </svg>`}
 /* damage board */
 const rankList=(rows,max)=>rows.map((r,i,a)=>{const k=i&&a[i-1].v===r.v?a.findIndex(x=>x.v===r.v)+1:i+1;return `<li style="--c:${r.c}"><b>${k}</b><span>${r.a||''}${esc(r.t)}${r.s?` <small>${esc(r.s)}</small>`:''}</span><em>${fmt(r.v)}</em><i><u style="width:${max?r.v/max*100:0}%"></u></i></li>`}).join('');
-document.getElementById('dlead').textContent=`歸仁、永康各打自己的魔王，每領牌一台砍 ${fmt(DPD)} 滴血。排行榜的傷害＝領牌台數×${fmt(DPD)}×課達成率（課領牌÷課目標）。12 月`+BS.map(b=>`${b.site}領牌 ${b.r} 台`).join('、')+'。';
+document.getElementById('dlead').textContent=`歸仁、永康各打自己的魔王，每領牌一台砍 ${fmt(DPD)} 滴血。個人傷害排行榜＝個人領牌台數×${fmt(DPD)}×所屬課的達成率（課領牌÷課目標）。12 月`+BS.map(b=>`${b.site}領牌 ${b.r} 台`).join('、')+'。';
 document.getElementById('bhps').innerHTML=BS.map(b=>{const f=b.left/Math.max(b.hp,1);return `<div class="bhp"><p><span>${esc(b.dead?b.name+'已被討伐！':b.name+'　還差 '+need(b.left)+' 台')}</span><span>${fmt(b.left)} / ${fmt(b.hp)}</span></p><div class="bar" role="img" aria-label="${esc(b.name)}剩 ${Math.round(f*100)}% 血量"><i style="width:${f*100}%"></i></div></div>`}).join('');
-const GR=[...G].sort((a,b)=>b.score-a.score),PR=[...M].sort((a,b)=>b.score-a.score||b.exp-a.exp);
-document.getElementById('rkg').innerHTML=rankList(GR.map(g=>({t:g.name,s:`領牌 ${g.r} 台÷目標 ${num(g.target)} 台＝${pct(g.rate)}`,v:Math.round(g.score),c:g.color})),GR[0]?.score);
+const PR=[...M].sort((a,b)=>b.score-a.score||b.exp-a.exp);
 document.getElementById('rkp').innerHTML=rankList(PR.map(m=>({a:avaH(m,'mini'),t:m.name,s:`${gOf(m.guild).name}・領牌 ${m.r} 台×${pct(m.rate)}`,v:Math.round(m.score),c:m.col})),PR[0]?.score);
 M.forEach(m=>{m.drank=PR.findIndex(x=>Math.round(x.score)===Math.round(m.score))+1});
 /* abyss */
-G.forEach(g=>{g.aby=g.dmg*bOf(g.site).rate});
 M.forEach(m=>{m.aby=m.dmg*bOf(m.site).rate});
 const ABY=BS.filter(b=>b.dead);
 document.getElementById('abytag').textContent=ABY.length?ABY.map(b=>b.site).join('、')+'已開啟':'未開啟';document.getElementById('abytag').classList.toggle('open',ABY.length>0);
 document.getElementById('abyhow').textContent=(ABY.length&&ABY.length===BS.length?'兩隻魔王都已被打倒，深淵開啟！':`哪個據點的魔王血量歸零，那個據點的深淵就開啟${ABY.length?`（${ABY.map(b=>b.site).join('、')}已開啟）`:''}，下面是用目前成績算的預覽。`)+'深淵分數＝本月全部砍血×據點達成率，兩個據點分開算：'+BS.map(b=>`${b.site}領牌 ${b.r} 台÷${b.target} 台＝${pct(b.rate)}`).join('，')+'。';
 document.getElementById('abytot').textContent=BS.map(b=>`${b.site}總輸出 ${fmt(b.dmg)}×${pct(b.rate)}＝${fmt(b.dmg*b.rate)} 分`).join('　');
-const AG=[...G].sort((a,b)=>b.aby-a.aby),AP=[...M].sort((a,b)=>b.aby-a.aby||b.exp-a.exp);
-document.getElementById('abyg').innerHTML=rankList(AG.map(g=>({t:g.name,s:`${fmt(g.dmg)} × ${pct(bOf(g.site).rate)}`,v:Math.round(g.aby),c:g.color})),AG[0]?.aby);
+const AP=[...M].sort((a,b)=>b.aby-a.aby||b.exp-a.exp);
 document.getElementById('abyp').innerHTML=rankList(AP.map(m=>({t:m.name,s:`${m.site}・${fmt(m.dmg)} × ${pct(bOf(m.site).rate)}`,v:Math.round(m.aby),c:m.col})),AP[0]?.aby);
 
 /* history */
@@ -1194,8 +1164,7 @@ document.getElementById('hist').innerHTML=HI.length?HI.map(h=>{const ps=[...(h.p
  const gc=n=>(G.find(g=>g.name===n||g.name.replace('公會','')===n)||{color:'#8f6aa6'}).color;
  const hb=h.bosses||[{name:h.boss,killed:h.killed,left:h.left,delivered:h.delivered,target:h.target,rate:h.rate,total:h.total}];
  return `<div class="hm"><h3>${esc(h.label||h.month)}</h3><p>${hb.map(b=>`${esc(b.name||'')}${b.killed?'：討伐成功，深淵開啟':`：未討伐，剩 ${fmt(num(b.left))} 滴血`}・領牌 ${num(b.delivered)} 台÷目標 ${num(b.target)} 台＝達成率 ${pct(num(b.rate))}・總輸出 <b>${fmt(num(b.total))}</b> 分`).join('<br>')}</p>
- <div class="rk"><div><h3>課</h3><ol>${rankList(gs.map(g=>({t:g.name,s:`砍血 ${fmt(num(g.dmg))}`,v:num(g.score),c:gc(g.name)})),num(gs[0]?.score))}</ol></div>
- <div><h3>個人</h3><ol>${rankList(ps.map(x=>({t:x.n,s:`${x.g||''}・砍血 ${fmt(num(x.dmg))}`,v:num(x.score),c:gc(x.g)})),num(ps[0]?.score))}</ol></div></div></div>`}).join(''):'<p>還沒有紀錄。</p>';
+ <div class="rk"><div><h3>個人</h3><ol>${rankList(ps.map(x=>({t:x.n,s:`${x.g||''}・砍血 ${fmt(num(x.dmg))}`,v:num(x.score),c:gc(x.g)})),num(ps[0]?.score))}</ol></div></div></div>`}).join(''):'<p>還沒有紀錄。</p>';
 
 /* ---------- canvas ---------- */
 const W=512,H=320,S=3;
@@ -1330,14 +1299,14 @@ function show(e){
 }
 function hide(){sel=null;card.hidden=true;roster.querySelectorAll('button[data-id]').forEach(b=>b.setAttribute('aria-pressed','false'))}
 function showSite(s){
- hide();const bo=bOf(s),ms=M.filter(m=>m.site===s),gs=GR.filter(g=>g.site===s),sb=SITEB.find(x=>x.site===s)||{roof:'#5b4a7a'};
+ hide();const bo=bOf(s),ms=M.filter(m=>m.site===s),gs=G.filter(g=>g.site===s),sb=SITEB.find(x=>x.site===s)||{roof:'#5b4a7a'};
  const sum=k=>ms.reduce((a,m)=>a+m[k],0),top=[...ms].sort((a,b)=>b.score-a.score)[0];
  card.innerHTML=`<div class="hhd"><div class="gsw" style="background:${sb.roof}">${esc(s.slice(0,1))}</div><div><small>${gs.length} 個課・${ms.length} 位冒險者</small><h3>${esc(s)}據點</h3><div class="cls">${esc(bo.name)}${bo.dead?' 已被討伐，深淵開啟':`還剩 ${fmt(bo.left)} / ${fmt(bo.hp)} 滴血`}</div></div><button type="button" class="x" aria-label="關閉據點的成績">×</button></div>
  <div class="lvr"><span>領牌 <b>${bo.r}</b> 台 ÷ 目標 ${bo.target} 台</span><span>達成率 ${pct(bo.rate)}</span></div>
  <div class="bar" role="img" aria-label="達成率 ${Math.round(bo.rate*100)}%"><i style="width:${Math.min(bo.rate,1)*100}%"></i></div>
  <div class="st">${[[sum('exp'),'據點 EXP'],[sum('o'),'下訂'],[sum('llc'),'LLC完成'],[sum('lc'),'LLC結案'],[sum('rn'),'續保已收'],[sum('rf'),'首年續保'],[sum('rb'),'首年車體'],[bo.dead?0:need(bo.left),'還差台數']].map(([v,t])=>`<div><b>${fmt(v)}</b><small>${t}</small></div>`).join('')}</div>
  <p class="dm">本月一共砍了${esc(bo.name)} <b>${fmt(bo.dmg)}</b> 滴血。深淵分數${bo.dead?'':'預覽'} <b>${fmt(bo.dmg*bo.rate)}</b>（×達成率 ${pct(bo.rate)}）。${top?`輸出最高是 ${esc(top.name)}。`:''}</p>
- <ul class="gml">${gs.map(g=>`<li><button type="button" data-g="${esc(g.id)}"><i style="width:14px;height:14px;border-radius:4px;border:2px solid #10180f;background:${g.color};flex:none"></i><span>${esc(g.name)} <b>${pct(g.rate)}</b><small>領牌 ${g.r}/${num(g.target)} 台・排行傷害 ${fmt(g.score)}</small></span></button></li>`).join('')}</ul>`;
+ <ul class="gml">${gs.map(g=>`<li><button type="button" data-g="${esc(g.id)}"><i style="width:14px;height:14px;border-radius:4px;border:2px solid #10180f;background:${g.color};flex:none"></i><span>${esc(g.name)} <b>${pct(g.rate)}</b><small>領牌 ${g.r}/${num(g.target)} 台</small></span></button></li>`).join('')}</ul>`;
  card.querySelector('.x').onclick=hide;
  card.querySelectorAll('.gml button').forEach(b=>b.onclick=()=>{const g=G.find(g=>String(g.id)===b.dataset.g);if(g)showGuild(g)});
  card.hidden=false;card.scrollTop=0;
@@ -1345,12 +1314,11 @@ function showSite(s){
 function showGuild(g){
  hide();const ms=M.filter(m=>m.guild===g.id).sort((a,b)=>b.exp-a.exp);
  const sum=k=>ms.reduce((s,m)=>s+m[k],0),gx=sum('exp'),lead=ms.filter(m=>m.leader).map(m=>m.name);
- const rk=GR.findIndex(x=>x.id===g.id)+1;
- card.innerHTML=`<div class="hhd"><div class="gsw" style="background:${g.color}">${esc(g.short)}</div><div><small>${esc(g.site)}・課傷害第 ${rk} 名</small><h3>${esc(g.name)}</h3><div class="cls">${ms.length} 位冒險者${lead.length?'・課長 '+esc(lead.join('、')):''}</div></div><button type="button" class="x" aria-label="關閉課的成績">×</button></div>
+ card.innerHTML=`<div class="hhd"><div class="gsw" style="background:${g.color}">${esc(g.short)}</div><div><small>${esc(g.site)}・課目標 ${num(g.target)} 台</small><h3>${esc(g.name)}</h3><div class="cls">${ms.length} 位冒險者${lead.length?'・課長 '+esc(lead.join('、')):''}</div></div><button type="button" class="x" aria-label="關閉課的成績">×</button></div>
  <div class="lvr"><span>領牌 <b>${g.r}</b> 台 ÷ 目標 ${num(g.target)} 台</span><span>達成率 ${pct(g.rate)}</span></div>
  <div class="bar" role="img" aria-label="達成率 ${Math.round(g.rate*100)}%"><i style="width:${Math.min(g.rate,1)*100}%"></i></div>
  <div class="st">${[[gx,'課 EXP'],[sum('o'),'下訂'],[sum('llc'),'LLC完成'],[sum('lc'),'LLC結案'],[sum('rn'),'續保已收'],[sum('rf'),'首年續保'],[sum('rb'),'首年車體'],[ms.length?Math.round(gx/ms.length):0,'平均 EXP']].map(([v,t])=>`<div><b>${fmt(v)}</b><small>${t}</small></div>`).join('')}</div>
- <p class="dm">本月砍了${esc(bOf(g.site).name)} <b>${fmt(g.dmg)}</b> 滴血。排行傷害 <b>${fmt(g.score)}</b>（×達成率 ${pct(g.rate)}）</p>
+ <p class="dm">本月砍了${esc(bOf(g.site).name)} <b>${fmt(g.dmg)}</b> 滴血。</p>
  <ul class="gml">${ms.map(m=>`<li><button type="button" data-id="${esc(m.id)}">${avaH(m,'mini')}<span>${esc(m.name)} <b>Lv${m.lv}</b><small>${m.exp} EXP・領牌 ${m.r} 台・排行傷害 ${fmt(m.score)}</small></span></button></li>`).join('')}</ul>`;
  card.querySelector('.x').onclick=hide;
  card.querySelectorAll('.gml button').forEach(b=>b.onclick=()=>{const e=ents.find(e=>String(e.m.id)===b.dataset.id);if(e)show(e)});
