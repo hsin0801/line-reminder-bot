@@ -1130,7 +1130,7 @@ const M=D.players.map(p=>{
  m.exp=p.exp!=null?num(p.exp):m.llc*num(E.llc)+m.lc*num(E.llc_close)+m.o*num(E.order)+m.r*num(E.delivery)+Math.round(m.rn*num(E.renew)*m.xr)+Math.round(m.rf*num(E.renew_first)*m.xf)+Math.round(m.rb*num(E.renew_first_body)*m.xb);
  m.lv=p.level!=null?num(p.level):Math.floor(Math.max(m.exp,0)/EPL)+1;
  const g=G.find(x=>x.id===m.guild);m.col=g?g.color:'#5b4a7a';m.site=g?g.site:'';
- m.hc=/^#[0-9a-f]{6}$/i.test(m.look.hc||'')?m.look.hc:'#2b1d14';m.img=/^avatars\/[\w.-]+\.(webp|png)$/.test(m.look.img||'')?m.look.img:'';m.hs=num(m.look.hair)%4;
+ m.hc=/^#[0-9a-f]{6}$/i.test(m.look.hc||'')?m.look.hc:'#2b1d14';m.img=/^(avatars\/[\w.-]+|\/img\/town_p\d+)\.(webp|png)$/.test(m.look.img||'')?m.look.img:'';m.hs=num(m.look.hair)%4;
  return m});
 M.sort((a,b)=>b.exp-a.exp);M.forEach((m,i)=>m.rank=i+1);
 const fmt=n=>Math.round(n).toLocaleString('en-US');
