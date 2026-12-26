@@ -1347,7 +1347,7 @@ function showSite(s){
  card.innerHTML=`<div class="hhd"><div class="gsw" style="background:${sb.roof}">${esc(s.slice(0,1))}</div><div><small>${gs.length} 個課・${ms.length} 位冒險者</small><h3>${esc(s)}據點</h3><div class="cls">${esc(bo.name)}${bo.dead?' 已被討伐，深淵開啟':`還剩 ${fmt(bo.left)} / ${fmt(bo.hp)} 滴血`}</div></div><button type="button" class="x" aria-label="關閉據點的成績">×</button></div>
  <div class="lvr"><span>領牌 <b>${bo.r}</b> 台 ÷ 目標 ${bo.target} 台</span><span>達成率 ${pct(bo.rate)}</span></div>
  <div class="bar" role="img" aria-label="達成率 ${Math.round(bo.rate*100)}%"><i style="width:${Math.min(bo.rate,1)*100}%"></i></div>
- <div class="st">${[[sum('exp'),'據點 EXP'],[sum('o'),'下訂'],[sum('llc'),'LLC完成'],[sum('lc'),'LLC結案'],[sum('rn'),'續保已收'],[sum('rf'),'首年續保'],[sum('rb'),'首年車體'],[bo.dead?0:need(bo.left),'還差台數']].map(([v,t])=>`<div><b>${fmt(v)}</b><small>${t}</small></div>`).join('')}</div>
+ <div class="st">${[[sum('exp'),'據點 EXP'],[sum('o'),'下訂'],[sum('rn'),'續保已收'],[sum('rf'),'首年續保'],[sum('rb'),'首年車體'],[sum('llc'),'LLC完成'],[sum('lc'),'LLC結案'],[bo.dead?0:need(bo.left),'還差台數']].map(([v,t])=>`<div><b>${fmt(v)}</b><small>${t}</small></div>`).join('')}</div>
  <p class="dm">本月一共砍了${esc(bo.name)} <b>${fmt(bo.dmg)}</b> 滴血。深淵分數${bo.dead?'':'預覽'} <b>${fmt(bo.dmg*bo.rate)}</b>（×達成率 ${pct(bo.rate)}）。${top?`輸出最高是 ${esc(top.name)}。`:''}</p>
  <ul class="gml">${gs.map(g=>`<li><button type="button" data-g="${esc(g.id)}"><i style="width:14px;height:14px;border-radius:4px;border:2px solid #10180f;background:${g.color};flex:none"></i><span>${esc(g.name)} <b>${pct(g.rate)}</b><small>領牌 ${g.r}/${num(g.target)} 台</small></span></button></li>`).join('')}</ul>`;
  card.querySelector('.x').onclick=hide;
@@ -1360,7 +1360,7 @@ function showGuild(g){
  card.innerHTML=`<div class="hhd"><div class="gsw" style="background:${g.color}">${esc(g.short)}</div><div><small>${esc(g.site)}・課目標 ${num(g.target)} 台</small><h3>${esc(g.name)}</h3><div class="cls">${ms.length} 位冒險者${lead.length?'・課長 '+esc(lead.join('、')):''}</div></div><button type="button" class="x" aria-label="關閉課的成績">×</button></div>
  <div class="lvr"><span>領牌 <b>${g.r}</b> 台 ÷ 目標 ${num(g.target)} 台</span><span>達成率 ${pct(g.rate)}</span></div>
  <div class="bar" role="img" aria-label="達成率 ${Math.round(g.rate*100)}%"><i style="width:${Math.min(g.rate,1)*100}%"></i></div>
- <div class="st">${[[gx,'課 EXP'],[sum('o'),'下訂'],[sum('llc'),'LLC完成'],[sum('lc'),'LLC結案'],[sum('rn'),'續保已收'],[sum('rf'),'首年續保'],[sum('rb'),'首年車體'],[ms.length?Math.round(gx/ms.length):0,'平均 EXP']].map(([v,t])=>`<div><b>${fmt(v)}</b><small>${t}</small></div>`).join('')}</div>
+ <div class="st">${[[gx,'課 EXP'],[sum('o'),'下訂'],[sum('rn'),'續保已收'],[sum('rf'),'首年續保'],[sum('rb'),'首年車體'],[sum('llc'),'LLC完成'],[sum('lc'),'LLC結案'],[ms.length?Math.round(gx/ms.length):0,'平均 EXP']].map(([v,t])=>`<div><b>${fmt(v)}</b><small>${t}</small></div>`).join('')}</div>
  <p class="dm">本月砍了${esc(bOf(g.site).name)} <b>${fmt(g.dmg)}</b> 滴血。</p>
  <ul class="gml">${ms.map(m=>`<li><button type="button" data-id="${esc(m.id)}">${avaH(m,'mini')}<span>${esc(m.name)} <b>Lv${m.lv}</b><small>${m.exp} EXP・領牌 ${m.r} 台・排行傷害 ${fmt(m.score)}</small></span></button></li>`).join('')}</ul>`;
  card.querySelector('.x').onclick=hide;
